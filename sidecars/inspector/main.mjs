@@ -5,8 +5,9 @@ import { getAppDataDir, listRecentConversations, resolveConversationId, parseSes
 import { startNativeIntegration } from '../../lib/native-host.mjs';
 import { serveRuntime } from '../../lib/runtime-control.mjs';
 import { installationPaths } from '../../lib/lifecycle.mjs';
-import { createSettingsStore } from '../../lib/settings.mjs';
-import { configureLaunchers, isRemoteSshEnvironment, manualLaunchCommand, maybeAutoRelaunchMac, maybeAutoRelaunchProxy, maybePromptPostUpdateRelaunch, recordDebugPortReady, recordProxyReady, scheduleRelaunchWithDebugPort } from '../../lib/launcher.mjs';
+import { createSettingsStore, DEFAULT_SETTINGS } from '../../lib/settings.mjs';
+import { createExchangeRateStore } from '../../lib/pricing.mjs';
+import { configureLaunchers, createColdStartRelaunchCoordinator, isRemoteSshEnvironment, manualLaunchCommand, maybePromptPostUpdateRelaunch, recordDebugPortReady, recordProxyReady, resetProxyAutoRelaunchCircuit, scheduleRelaunchWithDebugPort, verifyRelaunchStarted } from '../../lib/launcher.mjs';
 import { checkProxyPortOpen, inspectProxyRuntime } from '../../lib/proxy.mjs';
 import { startSidecarWebUi } from '../../lib/sidecar-ui.mjs';
 import { checkForUpdates } from '../../lib/updates.mjs';
@@ -26,60 +27,115 @@ const isDirectRun = (() => {
 
 if (isDirectRun) {
   const paths = installationPaths();
-  const settings = createSettingsStore();
+  const settings = createSettingsStore(paths.data);
+  const fxStore = createExchangeRateStore(paths.data, { home: paths.home, env: process.env });
+  if (settings.get().currency === 'CNY') void fxStore.refresh().catch(() => {});
   const remoteSsh = isRemoteSshEnvironment();
   let missingPortPolls = 0, shortcutsHealed = false, everConnectedDebugPort = false;
-  // Cold-start proxy auto-relaunch (non-TUN mode): runs locally before renderer/network mount
+  const relaunchCoordinator = createColdStartRelaunchCoordinator({
+    dataDir: paths.data,
+    home: paths.home,
+    checkPort: checkProxyPortOpen
+  });
+  // Cold-start proxy auto-relaunch (non-TUN mode): runs locally before renderer/network mount,
+  // with short retries if the local proxy client is still starting up on boot.
+  const proxyRetryTimers = [];
+  let deferredProxyAfterDebugPort = false;
+  let bootProxyLastReason = '';
+  const needsBootProxyRelaunch = runtime =>
+    Boolean(runtime?.configured && (runtime.reason === 'not-applied' || (!runtime.managedByPowertools && runtime.reason === 'config-changed')));
+  const attemptBootProxy = async (attempt = 0) => {
+    if (remoteSsh || relaunchCoordinator.isScheduled()) return;
+    const cur = settings.get();
+    const runtime = inspectProxyRuntime(cur, process.env);
+    if (cur.enabled === false || !needsBootProxyRelaunch(runtime)) return;
+    const res = await relaunchCoordinator.attemptProxy({
+      enabled: cur.enabled !== false,
+      proxyEnabled: cur.proxyEnabled,
+      proxyUrl: cur.proxyUrl,
+      runtimeProxyReason: runtime.reason,
+      runtimeProxyManaged: runtime.managedByPowertools
+    }).catch(() => null);
+    if (res?.reason && res.reason !== 'probe-in-flight') bootProxyLastReason = res.reason;
+    if (res?.reason === 'proxy-unreachable' && attempt < 2 && !relaunchCoordinator.isScheduled()) {
+      const t = setTimeout(() => { void attemptBootProxy(attempt + 1); }, attempt === 0 ? 4000 : 10000);
+      t.unref?.();
+      proxyRetryTimers.push(t);
+    }
+  };
+  const scheduleHealLaunchers = () => {
+    if (shortcutsHealed) return;
+    shortcutsHealed = true;
+    const run = () => {
+      if (relaunchCoordinator.isScheduled()) return;
+      if (relaunchCoordinator.isProxyProbeInFlight()) {
+        const waitTimer = setTimeout(run, 250);
+        waitTimer.unref?.();
+        return;
+      }
+      try { configureLaunchers({ home: paths.home, dataDir: paths.data }); } catch {}
+    };
+    const t = setTimeout(run, 0);
+    t.unref?.();
+  };
   if (!remoteSsh) {
     const bootSettings = settings.get();
     const bootProxy = inspectProxyRuntime(bootSettings, process.env);
     if (bootProxy.reason === 'active') {
       try { recordProxyReady({ dataDir: paths.data }); } catch {}
-    } else if (bootSettings.enabled !== false && bootProxy.configured && bootProxy.reason === 'not-applied') {
-      void maybeAutoRelaunchProxy({
-        dataDir: paths.data,
-        home: paths.home,
-        enabled: bootSettings.enabled !== false,
-        proxyEnabled: bootSettings.proxyEnabled,
-        proxyUrl: bootSettings.proxyUrl,
-        runtimeProxyReason: bootProxy.reason,
-        checkPort: checkProxyPortOpen
-      }).catch(() => {});
+    } else if (bootSettings.enabled !== false && needsBootProxyRelaunch(bootProxy)) {
+      void attemptBootProxy(0);
     }
   }
   const stop = startNativeIntegration({
     parseSessionData,
+    dataDir: paths.data,
+    fxStore,
+    home: paths.home,
     onDebugPortReady() {
+      const wasConnected = everConnectedDebugPort;
       everConnectedDebugPort = true;
       missingPortPolls = 0;
-      try { recordDebugPortReady({ dataDir: paths.data }); } catch {}
+      const cur = !remoteSsh ? settings.get() : null;
+      const runtime = cur ? inspectProxyRuntime(cur, process.env) : null;
+      const needsProxy = Boolean(runtime && needsBootProxyRelaunch(runtime));
+      if (!wasConnected) {
+        try { recordDebugPortReady({ dataDir: paths.data, preserveBlocked: needsProxy }); } catch {}
+      }
+      if (
+        !remoteSsh &&
+        !deferredProxyAfterDebugPort &&
+        !relaunchCoordinator.isScheduled() &&
+        bootProxyLastReason !== 'relaunch-blocked' &&
+        bootProxyLastReason !== 'circuit-open' &&
+        cur?.enabled !== false &&
+        needsProxy
+      ) {
+        deferredProxyAfterDebugPort = true;
+        const t = setTimeout(() => { void attemptBootProxy(0); }, 0);
+        t.unref?.();
+        proxyRetryTimers.push(t);
+      }
     },
     onMissingDebugPort() {
       if (remoteSsh || everConnectedDebugPort) return;
       missingPortPolls++;
-      if (!shortcutsHealed) {
-        shortcutsHealed = true;
-        try { configureLaunchers({ home: paths.home, dataDir: paths.data }); } catch {}
-      }
-      if (missingPortPolls >= 2) {
-        const current = settings.get();
-        if (current.enabled !== false) {
-          if (process.platform === 'darwin' && current.macAutoRelaunch !== false) {
-            const autoRes = maybeAutoRelaunchMac({
-              dataDir: paths.data,
-              home: paths.home,
-              enabled: current.enabled !== false,
-              macAutoRelaunch: current.macAutoRelaunch !== false
-            });
-            if (autoRes.relaunched || autoRes.reason === 'already-attempted-session' || autoRes.reason === 'cooldown') return;
-          }
-          maybePromptPostUpdateRelaunch({
-            dataDir: paths.data,
-            installDir: paths.installed,
-            language: current.language || 'zh-CN',
-            home: paths.home
+      scheduleHealLaunchers();
+      const current = settings.get();
+      if (current.enabled !== false && missingPortPolls >= 2) {
+        if (process.platform === 'darwin' && current.macAutoRelaunch !== false) {
+          const autoRes = relaunchCoordinator.attemptMac({
+            enabled: current.enabled !== false,
+            macAutoRelaunch: current.macAutoRelaunch !== false
           });
+          if (autoRes.relaunched || autoRes.reason === 'already-attempted-session' || autoRes.reason === 'cooldown' || autoRes.reason === 'deferred-for-proxy-probe') return;
         }
+        maybePromptPostUpdateRelaunch({
+          dataDir: paths.data,
+          installDir: paths.installed,
+          language: current.language || DEFAULT_SETTINGS.language,
+          home: paths.home
+        });
       }
     }
   });
@@ -95,20 +151,44 @@ if (isDirectRun) {
         clientVersion: health.clientVersion || '',
         connected: Boolean(health.connected),
         enabled: current.enabled !== false,
-        language: current.language || 'zh-CN',
+        language: current.language || DEFAULT_SETTINGS.language,
         platform: process.platform,
         macAutoRelaunch: current.macAutoRelaunch !== false,
         mode: remoteSsh ? 'ssh-remote' : 'local',
         manualCommand: remoteSsh ? '' : manualLaunchCommand({ home: paths.home }),
         proxy: remoteSsh ? null : inspectProxyRuntime(current, process.env),
-        update: updateStatus(undefined, version)
+        update: updateStatus(paths.home, version)
       };
     },
-    onRelaunch: () => remoteSsh ? { scheduled: false, reason: 'ssh-remote' } : scheduleRelaunchWithDebugPort({ dataDir: paths.data, home: paths.home }),
-    onSetSettings: patch => settings.set(patch),
-    onCheckUpdate: () => checkForUpdates({ currentVersion: version }),
-    onInstallUpdate: ({ version: expectedVersion } = {}) => startUpdate({ currentVersion: version, expectedVersion }),
-    onUpdateStatus: () => updateStatus(undefined, version)
+    onRelaunch: async () => {
+      if (remoteSsh) return { scheduled: false, reason: 'ssh-remote' };
+      try { resetProxyAutoRelaunchCircuit(paths.data); } catch {}
+      const scheduled = scheduleRelaunchWithDebugPort({ dataDir: paths.data, home: paths.home });
+      return verifyRelaunchStarted(scheduled, { dataDir: paths.data });
+    },
+    onSetSettings: patch => {
+      const prev = settings.get();
+      const nextPatch = patch && typeof patch === 'object' && !Array.isArray(patch) ? { ...patch } : patch;
+      if (
+        nextPatch &&
+        nextPatch.betaSidebarTitleTranslate === true &&
+        !prev.betaSidebarTitleTranslate &&
+        !(Number(nextPatch.betaSidebarTitleTranslateSince) > 0)
+      ) {
+        nextPatch.betaSidebarTitleTranslateSince = Date.now();
+      }
+      const next = settings.set(nextPatch);
+      if (prev.betaThinkingTranslate && !next.betaThinkingTranslate) stop.purgeTranslateCache?.();
+      stop.syncTitleRenamer?.();
+      if (next.currency === 'CNY') void fxStore.refresh().catch(() => {});
+      return next;
+    },
+    onCheckUpdate: () => {
+      const current = settings.get();
+      return checkForUpdates({ currentVersion: version, channel: current.updateChannel, language: current.language, home: paths.home });
+    },
+    onInstallUpdate: ({ version: expectedVersion } = {}) => startUpdate({ currentVersion: version, expectedVersion, channel: settings.get().updateChannel, home: paths.home }),
+    onUpdateStatus: () => updateStatus(paths.home, version)
   }).catch(() => async () => {});
   const close = await serveRuntime({ directory: join(paths.data, 'runtime'), version, stop, health: stop.health });
   for (const event of ['SIGINT', 'SIGTERM']) process.on(event, async () => { await stop(); await closeWebUi(); await close(); process.exit(0); });

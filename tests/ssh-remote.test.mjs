@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,10 +12,11 @@ import {
   resolveSshWindowConfig,
   resolveRemotePosixPath,
   buildRemoteWorkerCode,
+  buildShellBootstrap,
   createRemoteTelemetryBridge
 } from '../lib/ssh-remote.mjs';
 import { parseSessionData } from '../lib/session-parser.mjs';
-import { startNativeIntegration, isHubTarget } from '../lib/native-host.mjs';
+import { startNativeIntegration, isHubTarget, nativeBundleHash } from '../lib/native-host.mjs';
 
 const varint = value => {
   const bytes = [];
@@ -119,14 +120,41 @@ test('resolveSshWindowConfig and resolveRemotePosixPath resolve metadata and POS
 
     assert.deepEqual(resolveSshWindowConfig('homelab', { userDataDir: dir }), { host: 'homelab', configFile: customCfgA });
     assert.deepEqual(resolveSshWindowConfig('backup', { userDataDir: dir }), { host: 'backup', configFile: customCfgB });
-    assert.deepEqual(resolveSshWindowConfig('missing-cfg', { userDataDir: dir }), { host: 'missing-cfg', configFile: '' });
-    assert.deepEqual(resolveSshWindowConfig('evil', { userDataDir: dir }), { host: 'evil', configFile: '' });
+    assert.throws(() => resolveSshWindowConfig('backup', { userDataDir: dir, liveWindow: true }), /尚未确认/);
+    assert.throws(() => resolveSshWindowConfig('missing-cfg', { userDataDir: dir }), /配置文件/);
+    assert.throws(() => resolveSshWindowConfig('evil', { userDataDir: dir }), /配置文件/);
+    writeFileSync(join(dir, 'ssh_windows.json'), JSON.stringify({ windows: [
+      { host: 'shared', configFile: customCfgA }, { host: 'shared', configFile: customCfgB }
+    ] }));
+    assert.throws(() => resolveSshWindowConfig('shared', { userDataDir: dir }), /相同主机别名/);
+    assert.deepEqual(resolveSshWindowConfig({ host: 'shared', configFile: customCfgB }, { userDataDir: dir }), { host: 'shared', configFile: customCfgB });
 
     assert.equal(resolveRemotePosixPath('file:///data/projects/a%20b.gd#L10'), '/data/projects/a b.gd');
     assert.equal(resolveRemotePosixPath('file:///data/project-C#/src/app.cs#L10-L20'), '/data/project-C#/src/app.cs');
     assert.equal(resolveRemotePosixPath('file:///data/project-C#%2Fsrc%2Fapp.cs%23L10-L20'), '/data/project-C#/src/app.cs');
     assert.equal(resolveRemotePosixPath('file:///data/project-C#/README.md#overview'), '/data/project-C#/README.md');
     assert.equal(resolveRemotePosixPath('file://localhost/home/user/test.txt?foo=bar'), '/home/user/test.txt');
+    // PR #98 parity: trailing :line[:col] / range / %3A-encoded suffixes, skipping :0, handling # dirs, and preserving #L10 precedence
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go:371'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go:371:12'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go:2386-2446'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go:371:12-380:4'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go%3A371'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/get_search_suggest.go%3a371%3A12-380%3a4'), '/data/projects/get_search_suggest.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/app.go:42?foo=bar'), '/data/projects/app.go');
+    assert.equal(resolveRemotePosixPath('file:///data/project-C#/src/app.cs:42:5'), '/data/project-C#/src/app.cs');
+    assert.equal(resolveRemotePosixPath('file:///data/project-C#%2Fsrc%2Fapp.cs:42'), '/data/project-C#/src/app.cs');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/file:0'), '/data/projects/file:0');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/file:0:12'), '/data/projects/file:0:12');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/file:12:0'), '/data/projects/file:12:0');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/log:12:00'), '/data/projects/log:12:00');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/file:12-0'), '/data/projects/file:12-0');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/:42'), '/data/projects/:42');
+    assert.equal(resolveRemotePosixPath('file:///data/dir:42/app.go'), '/data/dir:42/app.go');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/server:8080#L10'), '/data/projects/server:8080');
+    assert.equal(resolveRemotePosixPath('file:///data/project-C#/src/server:8080#L10'), '/data/project-C#/src/server:8080');
+    assert.equal(resolveRemotePosixPath('file:///data/projects/README.md:10#heading'), '/data/projects/README.md');
+    assert.equal(resolveRemotePosixPath('file:///data/project-C#/README.md:10#heading'), '/data/project-C#/README.md');
     assert.throws(() => resolveRemotePosixPath('file://remote-host/etc/passwd'));
     assert.throws(() => resolveRemotePosixPath('https://example.com/a'));
     assert.throws(() => resolveRemotePosixPath('file:///a%00b'));
@@ -218,6 +246,37 @@ test('createRemoteTelemetryBridge runs in-memory worker over child stdio, tolera
     assert.equal(remoteSearch.results[0].conversationId, 'conv-main');
   } finally {
     await bridge.close();
+  }
+
+  // Verify remote worker also merges ~/.gemini/antigravity-cli when ANTIGRAVITY_APP_DATA_DIR points to ~/.gemini/antigravity
+  const remoteGeminiAppDir = join(dir, '.gemini', 'antigravity');
+  const remoteGeminiCliDir = join(dir, '.gemini', 'antigravity-cli');
+  seedConversationFixture(remoteGeminiAppDir, 'remote-app-conv', 'Remote desktop prompt');
+  seedConversationFixture(remoteGeminiCliDir, 'remote-cli-conv', 'Remote CLI prompt');
+  const cliBridge = createRemoteTelemetryBridge({
+    userDataDir,
+    connectTimeoutMs: 5000,
+    requestTimeoutMs: 5000,
+    spawnProcess: (_command, _args, opts) => {
+      const child = spawn(process.execPath, ['--no-warnings', '-e', harnessScript], {
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...opts.env, ANTIGRAVITY_APP_DATA_DIR: remoteGeminiAppDir }
+      });
+      childRefs.push(child);
+      return child;
+    }
+  });
+  try {
+    const [mergedDash, appOnlySearch] = await Promise.all([
+      cliBridge.dashboard('homelab', { force: true }),
+      cliBridge.search('homelab', { query: 'prompt' })
+    ]);
+    assert.equal(mergedDash.totalRequests, 2);
+    assert.deepEqual(new Set(mergedDash.requests.map(r => r.conversationId)), new Set(['remote-app-conv', 'remote-cli-conv']));
+    assert.equal(appOnlySearch.results.length, 1);
+    assert.equal(appOnlySearch.results[0].conversationId, 'remote-app-conv');
+  } finally {
+    await cliBridge.close();
   }
 
   for (const child of childRefs) {
@@ -344,6 +403,7 @@ test('startNativeIntegration routes SSH windows to remoteTelemetry, isolates dis
                   result: {
                     value: {
                       version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
+                      bundleHash: nativeBundleHash(),
                       healthy: true,
                       mounted: isSsh ? 2 : 1,
                       conversationId: isSsh ? 'c-remote' : 'c-local',
@@ -421,9 +481,10 @@ test('startNativeIntegration routes SSH windows to remoteTelemetry, isolates dis
     const health = await stop.health();
     assert.equal(health.healthy, true);
     assert.equal(health.connected, true);
+    assert.equal(health.bundleHash, nativeBundleHash());
     assert.deepEqual(health.windows, [
-      { sshHost: null, healthy: true, mounted: 1, conversationId: 'c-local' },
-      { sshHost: 'homelab', healthy: true, mounted: 2, conversationId: 'c-remote' }
+      { sshHost: null, healthy: true, bundleHash: nativeBundleHash(), mounted: 1, conversationId: 'c-local' },
+      { sshHost: 'homelab', healthy: true, bundleHash: nativeBundleHash(), mounted: 2, conversationId: 'c-remote' }
     ]);
 
     targets[1].title = 'Bare Title On Settings';
@@ -435,6 +496,331 @@ test('startNativeIntegration routes SSH windows to remoteTelemetry, isolates dis
   } finally {
     await stop?.();
     globalThis.fetch = originalFetch;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('local state cache invalidates on task.md edits, execution.live/subagent title changes, and single-rate pricing edits, and settings.reset restores backend defaults', async () => {
+  const { DEFAULT_SETTINGS } = await import('../lib/settings.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'agy-cache-inv-'));
+  const appDataDir = join(dir, 'app');
+  const dataDir = join(dir, 'data');
+  mkdirSync(dataDir, { recursive: true });
+  const cid = 'conv-cache-62';
+  seedConversationFixture(appDataDir, cid, 'Verify cache invalidation');
+
+  const portFile = join(dir, 'DevToolsActivePort');
+  writeFileSync(portFile, '12346\n/devtools/browser/test\n');
+  const originalFetch = globalThis.fetch;
+  const originalAppData = process.env.ANTIGRAVITY_APP_DATA_DIR;
+  process.env.ANTIGRAVITY_APP_DATA_DIR = appDataDir;
+
+  const target = { id: 'local-cache', type: 'page', title: 'Local - Antigravity', url: 'https://127.0.0.1:5011/c/conv-cache-62', webSocketDebuggerUrl: 'ws://127.0.0.1:12346/devtools/page/local-cache' };
+  globalThis.fetch = async () => ({ ok: true, json: async () => [target] });
+
+  let parseCalls = 0;
+  let capturedClient = null;
+  let stop;
+  try {
+    stop = startNativeIntegration({
+      portFile,
+      dataDir,
+      wsl: false,
+      onStatus() {},
+      parseSessionData: (id, opts) => {
+        parseCalls++;
+        return parseSessionData(id, { ...opts, appDataDir });
+      },
+      discover: async () => ['sampleNativeName'],
+      connect: async () => {
+        const listeners = new Set();
+        const replies = [];
+        const client = {
+          listeners,
+          replies,
+          onEvent(fn) { listeners.add(fn); },
+          emit(event) { return Promise.all([...listeners].map(fn => fn(event))); },
+          socket: { addEventListener() {}, close() {} },
+          async send(method, params = {}) {
+            if (method === 'Page.getFrameTree') return { frameTree: { frame: { id: 'main-frame' } } };
+            if (method === 'Page.addScriptToEvaluateOnNewDocument') return { identifier: 'script-1' };
+            if (method === 'Runtime.evaluate') {
+              const expr = String(params.expression || '');
+              if (expr.includes('navigator.userAgent')) return { result: { value: { ua: 'Antigravity/2.35.2', sshKind: '', sshHost: '', title: target.title } } };
+              if (expr.includes('globalThis.__agyPowertoolsReceive')) {
+                const match = expr.match(/globalThis\.__agyPowertoolsReceive\?\.\((\d+),([\s\S]+)\)$/);
+                if (match) replies.push({ id: Number(match[1]), payload: JSON.parse(match[2]) });
+                return { result: { value: true } };
+              }
+              return { result: { value: false } };
+            }
+            return {};
+          }
+        };
+        capturedClient = client;
+        return client;
+      }
+    });
+
+    await stop.ready;
+    await capturedClient.emit({ method: 'Runtime.executionContextCreated', params: { context: { id: 10, origin: 'https://127.0.0.1:5011', auxData: { isDefault: true, frameId: 'main-frame' } } } });
+    const rpc = async (id, body) => {
+      await capturedClient.emit({
+        method: 'Runtime.bindingCalled',
+        params: { name: '__agyPowertoolsHost', executionContextId: 10, payload: JSON.stringify({ id, ...body }) }
+      });
+      return capturedClient.replies.find(r => r.id === id)?.payload;
+    };
+
+    // 1. Initial idle poll caches payload; second poll with matching knownRev returns unchanged without re-parsing
+    const r1 = await rpc(1, { method: 'state', conversationId: cid });
+    assert.equal(parseCalls, 1);
+    assert.equal(r1.unchanged, undefined);
+    assert.equal(r1.progress.completed, 1);
+    const rev1 = r1.stateRev;
+
+    const r2 = await rpc(2, { method: 'state', conversationId: cid, knownRev: rev1 });
+    assert.equal(parseCalls, 1);
+    assert.equal(r2.unchanged, true);
+    assert.equal(r2.stateRev, rev1);
+
+    // 2. Updating ONLY brain/<id>/task.md MUST invalidate cache even when transcript/db/telemetry are untouched
+    writeFileSync(join(appDataDir, 'brain', cid, 'task.md'), '- [x] Inspect remote telemetry\n- [x] Verify panel completely\n', 'utf8');
+    const r3 = await rpc(3, { method: 'state', conversationId: cid, knownRev: rev1 });
+    assert.equal(parseCalls, 2);
+    assert.equal(r3.unchanged, undefined);
+    assert.equal(r3.progress.completed, 2);
+    assert.notEqual(r3.stateRev, rev1);
+
+    // 3. Updating ONLY pricing.json single model price (same rates length, same checkedAt) MUST invalidate cache and recompute costUsd
+    const baseCost = r3.costUsd;
+    writeFileSync(join(dataDir, 'pricing.json'), JSON.stringify({
+      checkedAt: '2026-11-26T00:00:00.000Z',
+      source: 'test',
+      status: 'live',
+      rates: [{ model: 'gemini-4-hydrogen', input: 100, output: 200, cache: 50 }]
+    }), 'utf8');
+    const r4 = await rpc(4, { method: 'state', conversationId: cid, knownRev: r3.stateRev });
+    assert.equal(parseCalls, 3);
+    assert.equal(r4.unchanged, undefined);
+    assert.ok(r4.costUsd > baseCost, `expected higher cost after rate increase (${r4.costUsd} vs ${baseCost})`);
+
+    writeFileSync(join(dataDir, 'pricing.json'), JSON.stringify({
+      checkedAt: '2026-11-26T00:00:00.000Z',
+      source: 'test',
+      status: 'live',
+      rates: [{ model: 'gemini-4-hydrogen', input: 500, output: 1000, cache: 250 }]
+    }), 'utf8');
+    const r5 = await rpc(5, { method: 'state', conversationId: cid, knownRev: r4.stateRev });
+    assert.equal(parseCalls, 4);
+    assert.equal(r5.unchanged, undefined);
+    assert.ok(r5.costUsd > r4.costUsd, 'editing single model price with same checkedAt and rates.length must invalidate cache');
+
+    // 4. Keeping all files fixed, toggling ONLY execution.live.waiting MUST invalidate cache and update progress.phase
+    const baseExec = {
+      conversationId: cid,
+      status: 2,
+      turnStartStepIndex: 0,
+      userTurnStartStepIndex: 0,
+      isSystemTurn: false,
+      notFullyIdle: false,
+      activeSubagents: [],
+      live: { waiting: false, lastCase: 'plannerResponse', lastStatus: 2, hasThinking: true, hasResponse: false, toolCallCount: 0, toolName: '' }
+    };
+    const r6 = await rpc(6, { method: 'state', conversationId: cid, execution: baseExec, knownRev: r5.stateRev });
+    assert.equal(parseCalls, 5);
+    assert.equal(r6.progress.phase, 'thinking');
+
+    const waitingExec = { ...baseExec, live: { ...baseExec.live, waiting: true, toolName: 'run_command' } };
+    const r7 = await rpc(7, { method: 'state', conversationId: cid, execution: waitingExec, knownRev: r6.stateRev });
+    assert.equal(parseCalls, 6);
+    assert.equal(r7.unchanged, undefined);
+    assert.equal(r7.progress.phase, 'waiting');
+    assert.equal(r7.progress.phaseDetail, 'run_command');
+
+    assert.ok(Number.isFinite(r7.progress.phaseStartedAtMs));
+    const steady = await rpc(70, { method: 'state', conversationId: cid, execution: waitingExec, knownRev: r7.stateRev });
+    assert.deepEqual(steady, { unchanged: true, conversationId: cid, stateRev: r7.stateRev });
+    assert.ok(Buffer.byteLength(JSON.stringify(steady)) < 128);
+    assert.equal(parseCalls, 6);
+    const freshWindow = await rpc(71, { method: 'state', conversationId: cid, execution: waitingExec });
+    assert.deepEqual(freshWindow, r7);
+
+    // 5. Keeping activeSubagents.length identical (1) while changing subagent title MUST invalidate cache
+    const subA = { ...baseExec, status: 1, notFullyIdle: true, activeSubagents: [{ id: 's1', title: 'Researcher A' }], live: null };
+    const r8 = await rpc(8, { method: 'state', conversationId: cid, execution: subA, knownRev: r7.stateRev });
+    assert.equal(r8.progress.phase, 'subagent');
+    assert.equal(r8.progress.phaseDetail, 'Researcher A');
+    const subB = { ...subA, activeSubagents: [{ id: 's1', title: 'Debugger B' }] };
+    const r9 = await rpc(9, { method: 'state', conversationId: cid, execution: subB, knownRev: r8.stateRev });
+    assert.equal(r9.unchanged, undefined);
+    assert.equal(r9.progress.phaseDetail, 'Debugger B');
+
+    // 6. settings.reset restores backend DEFAULT_SETTINGS (including OS-detected language)
+    const flippedLang = DEFAULT_SETTINGS.language === 'en' ? 'zh-CN' : 'en';
+    const setRes = await rpc(10, { method: 'settings.set', settings: { language: flippedLang, compact: false } });
+    assert.equal(setRes.language, flippedLang);
+    assert.equal(setRes.compact, false);
+    const resetRes = await rpc(11, { method: 'settings.reset' });
+    assert.deepEqual(resetRes, DEFAULT_SETTINGS);
+  } finally {
+    await stop?.();
+    globalThis.fetch = originalFetch;
+    if (originalAppData === undefined) delete process.env.ANTIGRAVITY_APP_DATA_DIR;
+    else process.env.ANTIGRAVITY_APP_DATA_DIR = originalAppData;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function resolvePosixShell() {
+  if (process.platform !== 'win32') {
+    return existsSync('/bin/sh') ? { sh: '/bin/sh', toPosix: p => p } : null;
+  }
+  const roots = [
+    process.env.ProgramFiles && join(process.env.ProgramFiles, 'Git', 'usr', 'bin'),
+    process.env['ProgramFiles(x86)'] && join(process.env['ProgramFiles(x86)'], 'Git', 'usr', 'bin'),
+    'C:\\Program Files\\Git\\usr\\bin'
+  ].filter(Boolean);
+  for (const binDir of roots) {
+    const sh = join(binDir, 'sh.exe');
+    const cygpath = join(binDir, 'cygpath.exe');
+    if (existsSync(sh) && existsSync(cygpath)) {
+      return {
+        sh,
+        toPosix: p => execFileSync(cygpath, ['-u', p], { encoding: 'utf8' }).trim()
+      };
+    }
+  }
+  return null;
+}
+
+const POSIX_SHELL = resolvePosixShell();
+
+test('buildShellBootstrap emits a single-line hardened POSIX script without duplicate agy-node probes', () => {
+  const bootstrap = buildShellBootstrap();
+  assert.equal(bootstrap.trim().includes('\n'), false, 'bootstrap must remain a single line');
+  assert.match(bootstrap, /exec "\$NODE" --no-warnings -e '[^']+'/);
+  assert.equal(bootstrap.split('.gemini/antigravity/bin/agy-node').length - 1, 1, 'agy-node must only be probed in loop 1');
+  assert.equal(bootstrap.split('.antigravity-hub-server/bin/agy-node').length - 1, 1, 'hub-server agy-node must only be probed in loop 1');
+  assert.match(bootstrap, /\[ -f "\$p" \] && \[ -x "\$p" \]/);
+  assert.match(bootstrap, /if \[ -z "\$FALLBACK" \]; then FALLBACK="\$p"; fi/);
+  assert.doesNotMatch(bootstrap, /\[ -z "\$FALLBACK" \] && FALLBACK="\$p"/);
+});
+
+test('buildShellBootstrap prefers highest node:sqlite-capable Node over older PATH node, handles /v2.dev/ HOME, guards dirs, and falls back cleanly', { skip: !POSIX_SHELL }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-ssh-boot-'));
+  const home = join(dir, 'home');
+  const sysBin = join(dir, 'usr-bin');
+  const probeLog = join(dir, 'probes.log');
+  mkdirSync(sysBin, { recursive: true });
+
+  const makeMockNode = (targetPath, { label, sqlite, rank, logProbes = false }) => {
+    mkdirSync(join(targetPath, '..'), { recursive: true });
+    const logLine = logProbes
+      ? `printf '%s\\n' '${label}' >> '${POSIX_SHELL.toPosix(probeLog)}'`
+      : '';
+    const script = [
+      '#!/bin/sh',
+      'for arg in "$@"; do',
+      '  case "$arg" in',
+      '    *1000000*)',
+      logLine ? `      ${logLine}` : '',
+      sqlite ? `      printf '%s' '${rank}'; exit 0 ;;` : '      exit 1 ;;',
+      '    *node:sqlite*)',
+      logLine ? `      ${logLine}` : '',
+      sqlite ? '      exit 0 ;;' : '      exit 1 ;;',
+      '    *__AGY_PT__*)',
+      `      printf 'SELECTED:%s\\n' '${label}'; exit 0 ;;`,
+      '  esac',
+      'done',
+      'exit 1',
+      ''
+    ].filter(Boolean).join('\n');
+    writeFileSync(targetPath, script, { mode: 0o755 });
+  };
+
+  const runBootstrap = ({ homeDir = home, pathBin = sysBin, setE = true } = {}) => new Promise((resolve, reject) => {
+    const args = setE ? ['-e', '-s'] : ['-s'];
+    const child = spawn(POSIX_SHELL.sh, args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: {
+        HOME: POSIX_SHELL.toPosix(homeDir),
+        PATH: `${POSIX_SHELL.toPosix(pathBin)}:/usr/bin:/bin`
+      }
+    });
+    let out = '', err = '';
+    child.stdout.on('data', c => { out += String(c); });
+    child.stderr.on('data', c => { err += String(c); });
+    child.on('error', reject);
+    child.on('close', code => resolve({ code, out, err }));
+    child.stdin.end(buildShellBootstrap({ systemCandidates: [] }));
+  });
+
+  try {
+    // 1. Only legacy Node v18 in PATH + executable directory at ~/.local/bin/node -> ignores directory and falls back cleanly to legacy PATH node
+    mkdirSync(join(home, '.local/bin/node'), { recursive: true, mode: 0o755 });
+    makeMockNode(join(sysBin, 'node'), { label: 'path-v18', sqlite: false, rank: 18020008 });
+    const fallbackRes = await runBootstrap();
+    assert.equal(fallbackRes.code, 0, fallbackRes.err);
+    assert.match(fallbackRes.out, /SELECTED:path-v18/);
+
+    // 2. Legacy v18 in PATH + non-sqlite agy-node binaries + nvm v8 (lexicographically > v22), v16, v22.22.0, v22.23.3
+    //    -> probes each agy-node only once, skips pre-v22 nvm versions, and picks highest sqlite-capable v22.23.3
+    makeMockNode(join(home, '.gemini/antigravity/bin/agy-node'), { label: 'agy-legacy', sqlite: false, rank: 20018000, logProbes: true });
+    makeMockNode(join(home, '.antigravity-hub-server/bin/agy-node'), { label: 'hub-legacy', sqlite: false, rank: 20018000, logProbes: true });
+    makeMockNode(join(home, '.nvm/versions/node/v8.17.0/bin/node'), { label: 'nvm-v8', sqlite: false, rank: 8017000, logProbes: true });
+    makeMockNode(join(home, '.nvm/versions/node/v16.20.2/bin/node'), { label: 'nvm-v16', sqlite: false, rank: 16020002, logProbes: true });
+    makeMockNode(join(home, '.nvm/versions/node/v22.22.0/bin/node'), { label: 'nvm-v22.22.0', sqlite: true, rank: 22022000 });
+    makeMockNode(join(home, '.nvm/versions/node/v22.23.3/bin/node'), { label: 'nvm-v22.23.3', sqlite: true, rank: 22023003 });
+    const upgradedRes = await runBootstrap();
+    assert.equal(upgradedRes.code, 0, upgradedRes.err);
+    assert.match(upgradedRes.out, /SELECTED:nvm-v22\.23\.3/);
+    const probed = readFileSync(probeLog, 'utf8').trim().split(/\r?\n/);
+    assert.deepEqual(probed, ['agy-legacy', 'hub-legacy'], 'agy-node candidates must be probed once and pre-v22 nvm dirs skipped');
+
+    // 3. $HOME containing /v2.dev/ (and /16.04/) must NOT skip valid Node 22 binaries under nvm or fnm
+    const devHome = join(dir, 'v2.dev', '16.04', 'home');
+    makeMockNode(join(devHome, '.nvm/versions/node/v22.14.0/bin/node'), { label: 'dev-nvm-v22.14.0', sqlite: true, rank: 22014000 });
+    makeMockNode(join(devHome, '.local/share/fnm/node-versions/v22.23.3/installation/bin/node'), { label: 'dev-fnm-v22.23.3', sqlite: true, rank: 22023003 });
+    makeMockNode(join(devHome, '.local/share/fnm/node-versions/v20.11.0/installation/bin/node'), { label: 'dev-fnm-v20', sqlite: false, rank: 20011000 });
+    const devHomeRes = await runBootstrap({ homeDir: devHome });
+    assert.equal(devHomeRes.code, 0, devHomeRes.err);
+    assert.match(devHomeRes.out, /SELECTED:dev-fnm-v22\.23\.3/);
+
+    // 4. PATH node already supports node:sqlite -> fast-paths immediately without scanning candidates
+    rmSync(join(home, '.gemini'), { recursive: true, force: true });
+    rmSync(join(home, '.antigravity-hub-server'), { recursive: true, force: true });
+    makeMockNode(join(sysBin, 'node'), { label: 'path-v24', sqlite: true, rank: 24001000 });
+    const fastRes = await runBootstrap();
+    assert.equal(fastRes.code, 0, fastRes.err);
+    assert.match(fastRes.out, /SELECTED:path-v24/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('createRemoteTelemetryBridge drops session cleanly when stdout exceeds maxStdoutBufferBytes', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-ssh-overflow-'));
+  const userDataDir = join(dir, 'user-data');
+  mkdirSync(userDataDir, { recursive: true });
+  const childRefs = [];
+  const bridge = createRemoteTelemetryBridge({
+    userDataDir,
+    connectTimeoutMs: 5000,
+    requestTimeoutMs: 5000,
+    maxStdoutBufferBytes: 1024,
+    spawnProcess: () => {
+      const child = spawn(process.execPath, ['-e', 'process.stdout.write("A".repeat(4096)); setInterval(() => {}, 1000);'], {
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+      childRefs.push(child);
+      return child;
+    }
+  });
+  try {
+    await assert.rejects(() => bridge.dashboard('homelab'), /输出缓冲区超限/);
+  } finally {
+    await bridge.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });
