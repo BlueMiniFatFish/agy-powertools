@@ -1710,9 +1710,9 @@ test('extractQuotableSelection and attachSelectionToComposer quote main and Side
   assert.equal(clearedSelections.length, 2);
 });
 
-test('codexProgress keeps streaming stage commentary unfolded and folds once a plain-text reply completes without tool calls', () => {
-  const toolDone = { type: 'step', key: 'cmd-1', step: { status: 3, metadata: { createdAt: { seconds: 100 }, completedAt: { seconds: 112 } }, step: { case: 'runCommand', value: {} } } };
-  const toolRunning = { type: 'step', key: 'cmd-2', step: { status: 2, step: { case: 'runCommand', value: {} } } };
+test('codexProgress keeps streaming/inter-step commentary unfolded while isRunning is true, folds once isRunning finishes, and aligns single-tool keys', () => {
+  const toolDone = { type: 'step', key: 'step-12', step: { status: 3, metadata: { createdAt: { seconds: 100 }, completedAt: { seconds: 112 }, sourceTrajectoryStepInfo: { stepIndex: 12 } }, step: { case: 'runCommand', value: {} } } };
+  const toolRunning = { type: 'step', key: 'step-12', step: { status: 2, metadata: { sourceTrajectoryStepInfo: { stepIndex: 12 } }, step: { case: 'runCommand', value: {} } } };
   const thinkingOnly = { type: 'step', key: 'think-1', step: { status: 2, step: { case: 'plannerResponse', value: { thought: 'thinking...', response: '' } } } };
   const streamingReply = { type: 'lastTextResponse', key: 'reply-1', step: { status: 2, step: { case: 'plannerResponse', value: { response: '先说明一下这一阶段的排查计划。', toolCalls: [] } } } };
   const completedReply = { type: 'lastTextResponse', key: 'reply-done', step: { status: 3, metadata: { createdAt: { seconds: 112 }, completedAt: { seconds: 115 } }, step: { case: 'plannerResponse', value: { response: '全部核对完成。', toolCalls: [] } } } };
@@ -1731,7 +1731,7 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
   const adapter = context.__agyNativeAdapter;
   adapter.setCodexProgress(true);
 
-  // 1. Running tool step stays unfolded (inline)
+  // 1. Running tool step stays unfolded (inline) and uses native UUc-compatible 'tools-12' key
   const toolRunRes = context.Yyc({
     isRunning: true,
     isLastTurn: true,
@@ -1743,6 +1743,7 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
     }
   });
   assert.equal(toolRunRes.body.type, 'inline');
+  assert.equal(toolRunRes.body.content.groups[0].key, 'tools-12');
 
   // 2. Thinking-only plannerResponse with empty response stays inline
   const thinkingRes = context.Yyc({
@@ -1757,7 +1758,7 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
   });
   assert.equal(thinkingRes.body.type, 'inline');
 
-  // 3. Running (status=2) plannerResponse text without toolCalls yet MUST stay inline to prevent fold/unfold flicker on stage updates
+  // 3. Running (status=2) plannerResponse text without toolCalls yet stays inline
   const streamingStayOpen = context.Yyc({
     isRunning: true,
     isLastTurn: true,
@@ -1770,8 +1771,8 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
   });
   assert.equal(streamingStayOpen.body.type, 'inline');
 
-  // 4. Once final plain-text plannerResponse completes (status=3, no toolCalls), fold work even if post-invocation isRunning is still true
-  const doneFoldCollapsible = context.Yyc({
+  // 4. Even after an intermediate stage commentary finishes (status=3, no toolCalls), MUST stay inline while isRunning=true (prevents <1s flash-fold before next tool arrives)
+  const midStageGapCollapsible = context.Yyc({
     isRunning: true,
     isLastTurn: true,
     segment: { isLatest: true, steps: [toolDone.step, completedReply.step] },
@@ -1781,6 +1782,31 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
       body: { type: 'collapsible', headerText: 'Worked for 12s', isActive: true, triggerVisible: false, defaultExpanded: true, content: { groups: [toolDone] } }
     }
   });
+  assert.equal(midStageGapCollapsible.body.type, 'inline');
+
+  const midStageGapInline = context.Yyc({
+    isRunning: true,
+    isLastTurn: true,
+    segment: { isLatest: true, steps: [toolDone.step, inlineCompletedStep.step] },
+    mockResult: {
+      leadingSteps: [],
+      tailSteps: [],
+      body: { type: 'inline', content: { groups: [toolDone, inlineCompletedStep] } }
+    }
+  });
+  assert.equal(midStageGapInline.body.type, 'inline');
+
+  // 5. Once isRunning=false, both collapsible and inline segment shapes fold cleanly above final reply
+  const doneFoldCollapsible = context.Yyc({
+    isRunning: false,
+    isLastTurn: true,
+    segment: { isLatest: true, steps: [toolDone.step, completedReply.step] },
+    mockResult: {
+      leadingSteps: [],
+      tailSteps: [completedReply],
+      body: { type: 'collapsible', headerText: 'Worked for 12s', isActive: false, triggerVisible: true, defaultExpanded: false, content: { groups: [toolDone] } }
+    }
+  });
   assert.equal(doneFoldCollapsible.body.type, 'collapsible');
   assert.equal(doneFoldCollapsible.body.defaultExpanded, false);
   assert.equal(doneFoldCollapsible.body.isActive, false);
@@ -1788,9 +1814,8 @@ test('codexProgress keeps streaming stage commentary unfolded and folds once a p
   assert.equal(doneFoldCollapsible.body.headerText, 'Worked for 12s');
   assert.equal(doneFoldCollapsible.tailSteps[0].step.step.value.response, '全部核对完成。');
 
-  // 5. Inline segment shape without native collapsible also folds prefix work once trailing plain-text reply finishes
   const doneFoldInline = context.Yyc({
-    isRunning: true,
+    isRunning: false,
     isLastTurn: true,
     segment: { isLatest: true, steps: [toolDone.step, inlineCompletedStep.step] },
     mockResult: {
@@ -2034,7 +2059,7 @@ test('modelEffortPicker resolves multi-tier models cleanly, ignores single-tier/
   adapter.dispose();
 });
 
-test('codexProgress keeps leading PreInvocation systemMessage ahead of stage update both during execution and after folding', () => {
+test('codexProgress keeps leading PreInvocation systemMessage in leadingSteps from first frame, disables textTransitions, and restores cleanly', () => {
   const hookStep = { status: 3, metadata: { sourceTrajectoryStepInfo: { stepIndex: 10 } }, step: { case: 'systemMessage', value: { eventType: 'hook_json_pre_invocation', message: '<openviking-context>...' } } };
   const leadReply = { status: 3, metadata: { sourceTrajectoryStepInfo: { stepIndex: 11 } }, step: { case: 'plannerResponse', value: { response: '先看配置再核实。' } } };
   const cmdStepRunning = { status: 2, metadata: { sourceTrajectoryStepInfo: { stepIndex: 12 } }, step: { case: 'runCommand', value: {} } };
@@ -2043,25 +2068,48 @@ test('codexProgress keeps leading PreInvocation systemMessage ahead of stage upd
 
   const hookItem = { type: 'step', key: 'hook-10', step: hookStep };
   const leadItem = { type: 'step', key: 'lead-11', step: leadReply };
-  const cmdItemRun = { type: 'step', key: 'cmd-12', step: cmdStepRunning };
-  const cmdItemDone = { type: 'step', key: 'cmd-12', step: cmdStepDone };
+  const cmdItemRun = { type: 'step', key: 'step-12', step: cmdStepRunning };
+  const cmdItemDone = { type: 'step', key: 'step-12', step: cmdStepDone };
   const finalItem = { type: 'lastTextResponse', key: 'final-13', step: finalStep };
 
   const nativeSegment = arg => arg.mockResult;
+  const origTextTransitions = () => true;
   const context = vm.createContext({
     document: { querySelector: () => null },
+    __agyNativeBindings: { names: { resolve: 'sjc', segment: 'Yyc', splitSegments: 'T5b', textTransitions: 'GSc', menu: 'lHc' } },
     HU: meta => meta?.sourceTrajectoryStepInfo?.stepIndex,
     sjc: () => ({}),
     Yyc: nativeSegment,
+    T5b: steps => [{ executionId: '', steps, isLatest: true }],
+    GSc: origTextTransitions,
     I: {},
     tc: (_, v) => structuredClone(v),
     Wb: (_, v) => v
   });
   vm.runInContext(readFileSync(new URL('../lib/native-client.js', import.meta.url), 'utf8'), context);
   const adapter = context.__agyNativeAdapter;
+  assert.equal(context.GSc(), true);
   adapter.setCodexProgress(true);
+  assert.equal(context.GSc(), false);
 
-  // 1. While running: native lVc put hookStep into groups[0] and leadReply in leadingSteps; hookStep stays ahead in leadingSteps
+  // 0. Even before any leadingSteps exist (t=0 only hookStep + running cmd), hookStep is immediately placed in leadingSteps so it does not jump containers later
+  const earlyRes = context.Yyc({
+    isRunning: true,
+    isLastTurn: true,
+    segment: { isLatest: true, steps: [hookStep, cmdStepRunning] },
+    mockResult: {
+      leadingSteps: [],
+      tailSteps: [],
+      body: { type: 'collapsible', isActive: true, content: { groups: [hookItem, cmdItemRun] } }
+    }
+  });
+  assert.equal(earlyRes.body.type, 'inline');
+  assert.equal(earlyRes.leadingSteps.length, 1);
+  assert.equal(earlyRes.leadingSteps[0].step, hookStep);
+  assert.equal(earlyRes.body.content.groups.length, 1);
+  assert.equal(earlyRes.body.content.groups[0].key, 'tools-12');
+
+  // 1. While running with leadReply: hookStep stays in leadingSteps[0], leadReply in leadingSteps[1]
   const runningRes = context.Yyc({
     isRunning: true,
     isLastTurn: true,
@@ -2096,7 +2144,16 @@ test('codexProgress keeps leading PreInvocation systemMessage ahead of stage upd
   assert.equal(doneRes.body.content.groups[1].step, leadReply);
   assert.equal(doneRes.body.content.groups[2].type, 'toolGroupCollapsible');
 
+  // 3. Disabling / disposing restores original GSc cleanly
+  adapter.setEnabled(false);
+  assert.equal(context.GSc(), true);
+  adapter.setEnabled(true);
+  assert.equal(context.GSc(), false);
+  adapter.setCodexProgress(false);
+  assert.equal(context.GSc(), true);
+  adapter.setCodexProgress(true);
   adapter.dispose();
+  assert.equal(context.GSc, origTextTransitions);
 });
 
 test('inline edit capture-phase Enter and Send click revert and resend directly even when sendUserCascadeMessage was never hooked, and authService exposes loginSession helpers (Issues #58 & #56)', async () => {
