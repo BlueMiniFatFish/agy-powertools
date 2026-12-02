@@ -975,7 +975,7 @@ test('codexProgress keeps latest turn unfolded only on React-subscribed active s
   adapter.dispose();
 });
 
-test('native-bindings resolves imageCompress and hdImages intercepts 1MB/1024px compression losslessly within 3 MiB, configures schema, and restores cleanly', async () => {
+test('native-bindings resolves imageCompress and hdImages passes unlimited uncompressed images & animated GIFs cleanly, intercepts temp storage, configures schema, and restores', async () => {
   const bindingsSource = readFileSync(new URL('../lib/native-bindings.js', import.meta.url), 'utf8');
   const Sy = () => null; Sy.displayName = 'CompactTooltipBaseUi';
   const imgCompFn = function imgComp(limitBytes) {
@@ -1018,11 +1018,31 @@ test('native-bindings resolves imageCompress and hdImages intercepts 1MB/1024px 
   assert.equal(resolved.names.imageCompress, 'imgCompFn');
 
   const nativeCalls = [];
+  const saveMediaCalls = [];
+  const deleteMediaCalls = [];
+  const sendCalls = [];
   const origCompress = async (dataUrl, mimeType, maxBytes, maxSide) => {
     nativeCalls.push({ dataUrl, mimeType, maxBytes, maxSide });
     return { dataUrl: 'data:image/jpeg;base64,DOWNSCALED', mimeType: 'image/jpeg' };
   };
-  const svc = { forkConversation() {}, sendUserCascadeMessage(p) { return p; } };
+  const origSaveMedia = async req => {
+    saveMediaCalls.push(req);
+    return { uri: `file:///tmp/tempmediaStorage/uploaded_media_${saveMediaCalls.length}.jpg` };
+  };
+  const origDeleteMedia = async req => {
+    deleteMediaCalls.push(req);
+    return { success: true };
+  };
+  const origSend = async payload => {
+    sendCalls.push(payload);
+    return payload;
+  };
+  const svc = {
+    forkConversation() {},
+    sendUserCascadeMessage: origSend,
+    saveMediaAsArtifact: origSaveMedia,
+    deleteMediaArtifact: origDeleteMedia
+  };
   const element = { '__reactFiber$fixture': { tag: 10, type: {}, memoizedProps: { value: svc }, return: null } };
   const resolveBase = { checkpointConfig: { enabled: true } };
   const resolve = () => resolveBase;
@@ -1040,55 +1060,133 @@ test('native-bindings resolves imageCompress and hdImages intercepts 1MB/1024px 
   const adapter = context.__agyNativeAdapter;
   assert.equal(adapter.hdImages, false);
   assert.equal(context.imgCompressNative, origCompress);
+  assert.equal(svc.saveMediaAsArtifact, origSaveMedia);
 
   adapter.setHdImages(true);
   assert.equal(adapter.hdImages, true);
   assert.notEqual(context.imgCompressNative, origCompress);
+  assert.notEqual(svc.saveMediaAsArtifact, origSaveMedia);
 
-  // 1. <= 3 MiB PNG with default 1MB/1024 limits passes through losslessly without invoking native compressor
-  const samplePng = `data:image/png;base64,${Buffer.from('hd-png-payload').toString('base64')}`;
-  const hdRes = await context.imgCompressNative(samplePng, 'image/png', 1048576, 1024);
-  assert.deepEqual(JSON.parse(JSON.stringify(hdRes)), { dataUrl: samplePng, mimeType: 'image/png' });
+  // 1. Over-3 MiB PNG and animated GIF with (1048576, 1024) pass through losslessly without size limit or native compression
+  const largePngBytes = Buffer.alloc(4 * 1024 * 1024, 0x41);
+  const largePng = `data:image/png;base64,${largePngBytes.toString('base64')}`;
+  const hdPngRes = await context.imgCompressNative(largePng, 'image/png', 1048576, 1024);
+  assert.deepEqual(JSON.parse(JSON.stringify(hdPngRes)), { dataUrl: largePng, mimeType: 'image/png' });
+
+  const largeGifBytes = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(4 * 1024 * 1024, 0x2a)]);
+  const largeGif = `data:image/gif;base64,${largeGifBytes.toString('base64')}`;
+  const hdGifRes = await context.imgCompressNative(largeGif, 'image/gif', 1048576, 1024);
+  assert.deepEqual(JSON.parse(JSON.stringify(hdGifRes)), { dataUrl: largeGif, mimeType: 'image/gif' });
   assert.equal(nativeCalls.length, 0);
 
-  // 2. Non-default limits bypass interceptor and call native compressor directly
-  const passThrough = await context.imgCompressNative(samplePng, 'image/png', 512000, 512);
+  // 2. GIF thumbnail request (10240, 320) returns empty data URL (including magic-sniffed octet-stream) so MUa uses animated payload/URI
+  const gifThumbRes = await context.imgCompressNative(largeGif, 'image/gif', 10240, 320);
+  assert.deepEqual(JSON.parse(JSON.stringify(gifThumbRes)), { dataUrl: 'data:image/gif;base64,', mimeType: 'image/gif' });
+  const sniffedGifUrl = `data:application/octet-stream;base64,${largeGifBytes.toString('base64')}`;
+  const sniffedThumbRes = await context.imgCompressNative(sniffedGifUrl, '', 10240, 320);
+  assert.deepEqual(JSON.parse(JSON.stringify(sniffedThumbRes)), { dataUrl: 'data:image/gif;base64,', mimeType: 'image/gif' });
+  assert.equal(nativeCalls.length, 0);
+
+  // Non-GIF thumbnail (10240, 320) upgrades to 160 KiB / 640px via native compressor
+  const pngThumbRes = await context.imgCompressNative(largePng, 'image/png', 10240, 320);
   assert.equal(nativeCalls.length, 1);
-  assert.equal(nativeCalls[0].maxBytes, 512000);
-  assert.equal(nativeCalls[0].maxSide, 512);
+  assert.equal(nativeCalls[0].maxBytes, 163840);
+  assert.equal(nativeCalls[0].maxSide, 640);
+  assert.equal(pngThumbRes.mimeType, 'image/jpeg');
+
+  // 3. Non-default limits bypass interceptor and call native compressor directly
+  const samplePng = `data:image/png;base64,${Buffer.from('hd-png-payload').toString('base64')}`;
+  const passThrough = await context.imgCompressNative(samplePng, 'image/png', 512000, 512);
+  assert.equal(nativeCalls.length, 2);
+  assert.equal(nativeCalls[1].maxBytes, 512000);
+  assert.equal(nativeCalls[1].maxSide, 512);
   assert.equal(passThrough.mimeType, 'image/jpeg');
 
-  // 3. configureRequest injects MediaCompressionConfigSchema overrides when enabled
+  // 4. configureRequest injects unlimited int32 MediaCompressionConfigSchema bounds with transcodeMinBytes disabled
   const cfgEnabled = context.sjc({});
   assert.deepEqual(JSON.parse(JSON.stringify(cfgEnabled.mediaCompressionConfig)), {
     schema: 'mediaCompression',
-    maxSide: 16384,
-    maxBytes: 3145728,
-    jpegQuality: 92,
-    transcodeMinBytes: 3145728
+    maxSide: 2147483647,
+    maxBytes: 2147483647,
+    jpegQuality: 100,
+    transcodeMinBytes: 0
   });
 
-  // 4. Master toggle and setHdImages(false) + dispose restore original hooks cleanly
+  // 5. saveMediaAsArtifact skips Go temp compression for new inline images, keeps PDF/existing URI delegation, and sendUserCascadeMessage strips temp URIs
+  const stagedGif = await svc.saveMediaAsArtifact({
+    media: { mimeType: 'image/gif', uri: '', payload: { case: 'inlineData', value: new Uint8Array([71, 73, 70, 56, 57, 97]) } }
+  });
+  assert.match(stagedGif.uri, /^powertools:\/\/tempmediaStorage\/pending-/);
+  assert.equal(saveMediaCalls.length, 0);
+
+  const delStaged = await svc.deleteMediaArtifact({ uri: stagedGif.uri });
+  assert.deepEqual(JSON.parse(JSON.stringify(delStaged)), { success: true });
+  assert.equal(deleteMediaCalls.length, 0);
+
+  await svc.saveMediaAsArtifact({
+    media: { mimeType: 'application/pdf', uri: '', payload: { case: 'inlineData', value: new Uint8Array([37, 80, 68, 70]) } }
+  });
+  assert.equal(saveMediaCalls.length, 1);
+
+  const protoMediaProto = { $typeName: 'exa.codeium_common_pb.Media' };
+  const makeMedia = fields => Object.assign(Object.create(protoMediaProto), fields);
+  const inlineGif = makeMedia({
+    mimeType: 'image/gif',
+    uri: stagedGif.uri,
+    payload: { case: 'inlineData', value: new Uint8Array([71, 73, 70]) }
+  });
+  const earlyTempPng = makeMedia({
+    mimeType: 'image/png',
+    uri: 'file:///Users/test/.gemini/antigravity/tempmediaStorage/uploaded_media_early.jpg',
+    payload: { case: 'inlineData', value: new Uint8Array([137, 80, 78, 71]) }
+  });
+  const userFileImg = makeMedia({
+    mimeType: 'image/gif',
+    uri: 'file:///Users/test/workspace/demo.gif',
+    payload: { case: 'inlineData', value: new Uint8Array([71, 73, 70]) }
+  });
+  await svc.sendUserCascadeMessage({
+    cascadeId: 'conv-gif',
+    media: [inlineGif, earlyTempPng, userFileImg]
+  });
+  assert.equal(sendCalls.length, 1);
+  assert.equal(sendCalls[0].media[0].uri, '');
+  assert.equal(sendCalls[0].media[0].$typeName, 'exa.codeium_common_pb.Media');
+  assert.equal(sendCalls[0].media[1].uri, '');
+  assert.equal(sendCalls[0].media[2].uri, 'file:///Users/test/workspace/demo.gif');
+  assert.equal(deleteMediaCalls.length, 1);
+  assert.equal(deleteMediaCalls[0].uri, 'file:///Users/test/.gemini/antigravity/tempmediaStorage/uploaded_media_early.jpg');
+  assert.equal(sendCalls[0].cascadeConfig.mediaCompressionConfig.maxSide, 2147483647);
+  assert.equal(sendCalls[0].cascadeConfig.mediaCompressionConfig.transcodeMinBytes, 0);
+
+  // 6. Master toggle and setHdImages(false) + dispose restore original hooks cleanly
   adapter.setEnabled(false);
   assert.equal(adapter.hdImages, false);
   assert.equal(context.imgCompressNative, origCompress);
+  assert.equal(svc.saveMediaAsArtifact, origSaveMedia);
+  assert.equal(svc.deleteMediaArtifact, origDeleteMedia);
   assert.equal(context.sjc({}).mediaCompressionConfig, undefined);
 
   adapter.setEnabled(true);
   assert.equal(adapter.hdImages, true);
   assert.notEqual(context.imgCompressNative, origCompress);
+  assert.notEqual(svc.saveMediaAsArtifact, origSaveMedia);
 
   adapter.setHdImages(false);
   assert.equal(adapter.hdImages, false);
   assert.equal(context.imgCompressNative, origCompress);
+  assert.equal(svc.saveMediaAsArtifact, origSaveMedia);
   assert.equal(context.sjc({}).mediaCompressionConfig, undefined);
 
   adapter.setHdImages(true);
   assert.notEqual(context.imgCompressNative, origCompress);
   adapter.dispose();
   assert.equal(context.imgCompressNative, origCompress);
+  assert.equal(svc.saveMediaAsArtifact, origSaveMedia);
+  assert.equal(svc.deleteMediaArtifact, origDeleteMedia);
+  assert.equal(svc.sendUserCascadeMessage, origSend);
 
-  // 5. Unmounted conversation (querySelector === null) never throws on setHdImages / setEnabled and still wraps imageCompress
+  // 7. Unmounted conversation (querySelector === null) never throws on setHdImages / setEnabled and still wraps imageCompress
   const unmountedCtx = vm.createContext({
     document: { querySelector: () => null },
     __agyNativeBindings: { names: { resolve: 'sjc', segment: 'Yyc', menu: 'lHc', imageCompress: 'imgCompressNative' } },
@@ -1518,11 +1616,14 @@ test('codexComposerMedia intercepts 10KB/320px thumbnail compression to 160KB/64
   assert.equal(adapter.codexComposerMedia, true);
   assert.notEqual(context.imgCompressNative, origCompress);
 
-  // 10KB / 320px thumbnail gets upgraded to 160KB / 640px
+  // 10KB / 320px non-GIF thumbnail gets upgraded to 160KB / 640px, while GIF returns empty GIF data URL
   await context.imgCompressNative('data:image/png;base64,AAA', 'image/png', 10240, 320);
   assert.equal(nativeCalls.length, 1);
   assert.equal(nativeCalls[0].maxBytes, 163840);
   assert.equal(nativeCalls[0].maxSide, 640);
+  const codexGifThumb = await context.imgCompressNative('data:image/gif;base64,R0lGODdhAQABAAAAACw=', 'image/gif', 10240, 320);
+  assert.deepEqual(JSON.parse(JSON.stringify(codexGifThumb)), { dataUrl: 'data:image/gif;base64,', mimeType: 'image/gif' });
+  assert.equal(nativeCalls.length, 1);
 
   // 1MB / 1024px passes through to original when hdImages is off
   await context.imgCompressNative('data:image/png;base64,BBB', 'image/png', 1048576, 1024);

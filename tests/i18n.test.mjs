@@ -1939,3 +1939,51 @@ test('Update channel selector strings localize cleanly across all 12 languages w
     }
   }
 });
+
+test('hdImages unlimited uncompressed GIF-preserving settings strings localize cleanly across all 12 languages', () => {
+  const source = readFileSync('lib/native-i18n.js', 'utf8');
+  const doc = { nodeType: 9, createTreeWalker: () => ({ nextNode: () => null }), querySelectorAll: () => [] };
+  const ctx = vm.createContext({
+    document: doc,
+    NodeFilter: { SHOW_TEXT: 4 },
+    MutationObserver: class { observe() {} disconnect() {} },
+    __agyToZhTw: toZhTw
+  });
+  vm.runInContext(source, ctx);
+  const { uiText } = ctx.__agyI18n;
+  const forbiddenDot = /[\u00b7\u2022\u2027\u30fb]/u;
+
+  const pairs = [
+    [
+      '高清原图直传（不压缩 / 保留 GIF）',
+      '高清原圖直傳（不壓縮 / 保留 GIF）',
+      'HD uncompressed images (preserve GIFs)'
+    ],
+    [
+      '默认开启。解除 3 MiB 压缩限制，图片与 GIF 动图按原始尺寸与画质无损直传，不再转为静态 JPG 或生成静态缩图；单次附件总上限遵循原生 20 MiB 协议约束。',
+      '預設開啟。解除 3 MiB 壓縮限制，圖片與 GIF 動圖按原始尺寸與畫質無損直傳，不再轉為靜態 JPG 或生成靜態縮圖；單次附件總上限遵循原生 20 MiB 協議約束。',
+      'Enabled by default. Removes the 3 MiB limit and image compression, sending original images and animated GIFs losslessly without static JPEG thumbnails (Antigravity upstream total cap: 20 MiB).'
+    ]
+  ];
+
+  for (const [zh, tw, en] of pairs) {
+    assert.equal(uiText(zh, en, 'zh-CN'), zh);
+    assert.equal(uiText(zh, en, 'zh-TW'), tw);
+    assert.equal(uiText(zh, en, 'en'), en);
+    assert.doesNotMatch(zh, forbiddenDot);
+    assert.doesNotMatch(tw, forbiddenDot);
+    assert.doesNotMatch(en, forbiddenDot);
+  }
+
+  for (const lang of packLanguages) {
+    const pack = getLocalePack(lang);
+    ctx.__agyLocalePack = pack;
+    for (const [zh, , en] of pairs) {
+      assert.ok(Object.hasOwn(pack.uiEntries, en) && pack.uiEntries[en]?.trim(), `${lang}: missing uiEntries[${en}]`);
+      const rendered = uiText(zh, en, lang);
+      assert.equal(rendered, pack.uiEntries[en], `${lang}: uiText mismatch for ${en}`);
+      assert.notEqual(rendered, en, `${lang}: untranslated ${en}`);
+      assert.doesNotMatch(rendered, forbiddenDot, `${lang}: forbidden dot in ${en}`);
+    }
+  }
+});
