@@ -3502,9 +3502,13 @@ test('Codex UI hides disabled response toolbar during mid-turn follow-up and ren
   assert.match(css, /div\.my-2\.rounded-xl\.bg-muted.*border-radius:12px/);
   assert.match(css, /\[data-testid="quote-scope-pill"\],\[data-testid="side-question-quote-pill"\]/);
   assert.match(css, /\[data-testid="cascade-system-message-toolbar"\]:not\(:has\(\[data-testid="idle-status-text"\]\)\) > div:has\(button\[aria-label="Copy"\]/);
-  assert.match(css, /\.animate-shimmer-text > \.shimmer-text-mask:has\(> \.shimmer-text-track\).*37\.5%/);
-  assert.match(css, /\.animate-shimmer-text > \.shimmer-text-mask:not\(:has\(> \.shimmer-text-track\)\).*50%/);
+  assert.match(css, /html\[data-agy-codex-progress\] \.animate-shimmer-text,html\[data-agy-codex-progress\] \.animate-shimmer-text\.text-muted-foreground\{color:var\(--foreground\)\}/);
+  assert.match(css, /\.animate-shimmer-text > \.shimmer-text-mask:has\(> \.shimmer-text-track\).*rgb\(0 0 0 \/ \.68\).*37\.5%/);
+  assert.match(css, /\.animate-shimmer-text > \.shimmer-text-mask:not\(:has\(> \.shimmer-text-track\)\).*rgb\(0 0 0 \/ \.68\).*50%/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{html\[data-agy-codex-progress\] \.animate-shimmer-text > \.shimmer-text-mask\{-webkit-mask-image:none;mask-image:none\}\}/);
+  assert.match(css, /html\[data-agy-codex-progress\] \[data-autoscroll-overlay-host\] ~ \.pointer-events-none\.absolute\.bottom-0\[style\*="linear-gradient\(to top"\]\{height:24px!important\}/);
+  assert.match(css, /html\[data-agy-codex-progress\] \[data-turn-content="latest"\]\{padding-bottom:16px\}/);
+  assert.match(css, /html\[data-agy-codex-progress\] \[data-turn-content="latest"\]:has\(\[data-testid="agent-loading"\],\[data-testid="idle-status-text"\]\)\{padding-bottom:24px\}/);
   assert.doesNotMatch(css, /\.animate-shimmer-text[^}]*animation-duration/);
   assert.match(css, /:is\(\[data-step-list\],\[data-step-rows\]\) :is\(\[data-step-index\],\[data-step-index\] > \.min-w-0,\[data-step-index\] > \.flex-col\) > :is\(\.relative,\.w-full > \.relative,\.w-full > \.w-full > \.relative\) > button\[aria-expanded\]/);
   assert.match(css, /\[data-slot-out\]\{display:none!important\}/);

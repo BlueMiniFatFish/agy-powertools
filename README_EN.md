@@ -41,7 +41,7 @@ Built for an **out-of-the-box Codex desktop feel**, grouped cleanly into five vi
 - **Zero-config with auto-sync**: Works immediately with tuned built-in presets; silently syncs colors and font sizes from `~/.codex` when Codex is installed, and still lets you customize bubble tints anytime.
 
 ### 2. Live Progress Streaming, Auto-Fold & Concise Output
-- **Unified across Knowledge Work and Software Engineering**: Removes the cramped `320px` scroll box while streaming stage updates in bright foreground and single-line muted tool summaries, hiding premature response action bars until work actually completes.
+- **Unified across Knowledge Work and Software Engineering**: Removes the cramped `320px` scroll box while streaming stage updates in bright foreground and single-line muted tool summaries, hiding premature response action bars until work actually completes; also matches Codex desktop shimmer brightness and bottom scroll clearance so long-task "Working / Thinking" status rows stay crisp and well above the composer fade zone.
 - **One-line completion fold**: Folds prior updates, wakeups, and subagent groups into a clean `Worked for …` line on completion, suppresses empty fold chevrons on hidden notices, and keeps approval prompts inline.
 - **Global Codex output & localized tool-summary prompt**: With **Codex-style experience** enabled, automatically upgrades the dynamic `Stage updates` prompt section (without touching `~/.gemini/AGENTS.md`) to enforce conclusion-first brevity, restrained inline backticks, end-of-sentence `file://` links, and concise UI-language tool summaries, cleanly restoring the upstream rule when turned off.
 
@@ -380,7 +380,7 @@ The extensions below are maintained and published independently by community aut
 - **Full Antigravity 2.39.0 compatibility & upstream `v2.19.5` - `v2.20.3` integration**:
   - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.3`: Antigravity 2.39.0 Closure-IIFE scope bridge and new quota service support, localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, WebDAV non-secret sync, and macOS wakeup hook / update-lock recovery fixes.
 - **Codex Edition upgrades for 2.39.0 & lossless media**:
-  - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39.0 Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout to prevent shimmer text drift.
+  - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39.0 Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout to prevent shimmer text drift, and matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) while trimming the 48px bottom fade overlay to 24px with extra latest-turn clearance so long-task status text stays clear of the composer edge.
 
 ### v1.2.0 (Synced with upstream v2.16.4 - v2.19.4)
 - **Full upstream `v2.16.4` - `v2.19.4` integration**:
