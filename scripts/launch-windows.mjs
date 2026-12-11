@@ -21,6 +21,7 @@ const SCRUB_ENV_PREFIXES = [
   'ANTIGRAVITY_SIDECAR_',
   'AGY_PROXY_',
   'AGY_RELAUNCH_',
+  'AGY_UPDATE_',
   'AGY_ONBOARDING_'
 ];
 const CLEAR_PROXY_ENV_UPPER = new Set([
@@ -239,7 +240,7 @@ export function launchWindowsDirect({
       env: plan.env,
       detached: true,
       stdio: 'ignore',
-      windowsHide: true
+      windowsHide: false
     });
   } catch (error) {
     const detail = String(error?.message || '').trim();
