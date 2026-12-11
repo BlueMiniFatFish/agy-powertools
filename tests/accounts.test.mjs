@@ -5843,3 +5843,63 @@ test('GPT P1.2: scoped per-conversation view strictly excludes legacy unscoped r
   await new Promise(r => setImmediate(r));
   assert.deepEqual(clearCalls.at(-1), {}, 'Clearing in All conversations scope sends unscoped clear request');
 });
+
+test('renderNativeShimmerText adapts shimmer-text-track markup to host Antigravity stylesheet version', () => {
+  const activeWorker = {
+    sessionId: 'sub_shimmer',
+    parentConversationId: 'conv-s',
+    target: 'custom:mock',
+    role: 'Shimmer Tester',
+    model: 'gpt-test',
+    status: 'running',
+    permission: 'read-only',
+    createdAtMs: 1_700_000_000_000,
+    updatedAtMs: 1_700_000_005_000,
+    totalTokens: 100,
+    stepCount: 1,
+    turns: [{ turnNumber: 1, prompt: 'Check shimmer', status: 'running', steps: [] }]
+  };
+  const makeHarness = styleSheets => {
+    const doc = {
+      createElement: () => ({ dataset: {}, remove() {} }),
+      head: { append() {} },
+      querySelector: () => null,
+      styleSheets
+    };
+    return createPanelHarness([], { externalSubagents: true, language: 'zh-CN' }, {
+      document: doc,
+      state: () => ({ conversationId: 'conv-s', contextWindow: { maxTokens: 200000 } }),
+      externalWorkers: () => ({ conversationId: 'conv-s', active: [activeWorker], recent: [], totalActiveCount: 1, totalRecentCount: 1 }),
+      externalWorkerDetail: id => (id === activeWorker.sessionId ? activeWorker : null),
+      getExternalWorkerStatus: async () => ({ ok: true, conversationId: 'conv-s', active: [activeWorker], recent: [], totalActiveCount: 1, totalRecentCount: 1 })
+    });
+  };
+  const byCls = (ui, root, cls) => ui.findAll(root, n => String(n.props?.className || '').split(/\s+/).includes(cls))[0] || null;
+
+  // 1. Antigravity 2.38.0+ stylesheet (has .shimmer-text-track) -> emits mask > track > content
+  const modernUi = makeHarness([
+    { ownerNode: { dataset: { agyDensityStyle: '' } }, cssRules: [{ selectorText: 'html[data-agy-codex-progress] .animate-shimmer-text > .shimmer-text-mask' }] },
+    { ownerNode: { dataset: {} }, cssRules: [{ selectorText: '.animate-shimmer-text > .shimmer-text-mask > .shimmer-text-track' }] }
+  ]);
+  const modernTree = modernUi.renderSubagentWorkspace({ initialSessionId: 'sub_shimmer', conversationId: 'conv-s', mode: 'docked' });
+  const modernLive = modernUi.find(modernTree, 'agy-subws-live-status');
+  assert.ok(modernLive, 'modern live status node exists');
+  const modernMask = byCls(modernUi, modernLive, 'shimmer-text-mask');
+  const modernTrack = byCls(modernUi, modernMask, 'shimmer-text-track');
+  assert.ok(modernMask, 'modern shimmer-text-mask exists');
+  assert.ok(modernTrack, 'modern layout inserts .shimmer-text-track inside .shimmer-text-mask');
+  assert.ok(byCls(modernUi, modernTrack, 'shimmer-text-content'), '.shimmer-text-content nests under .shimmer-text-track');
+
+  // 2. Legacy Antigravity stylesheet (has .animate-shimmer-text without .shimmer-text-track, ignoring agy* style) -> emits mask > content directly
+  const legacyUi = makeHarness([
+    { ownerNode: { dataset: { agyDensityStyle: '' } }, cssRules: [{ selectorText: 'html[data-agy-codex-progress] .animate-shimmer-text > .shimmer-text-mask:has(> .shimmer-text-track)' }] },
+    { ownerNode: { dataset: {} }, cssRules: [{ selectorText: '.animate-shimmer-text > .shimmer-text-mask > .shimmer-text-content' }] }
+  ]);
+  const legacyTree = legacyUi.renderSubagentWorkspace({ initialSessionId: 'sub_shimmer', conversationId: 'conv-s', mode: 'docked' });
+  const legacyLive = legacyUi.find(legacyTree, 'agy-subws-live-status');
+  assert.ok(legacyLive, 'legacy live status node exists');
+  const legacyMask = byCls(legacyUi, legacyLive, 'shimmer-text-mask');
+  assert.ok(legacyMask, 'legacy shimmer-text-mask exists');
+  assert.equal(byCls(legacyUi, legacyMask, 'shimmer-text-track'), null, 'legacy layout omits .shimmer-text-track');
+  assert.ok(byCls(legacyUi, legacyMask, 'shimmer-text-content'), 'legacy .shimmer-text-content stays direct child of mask');
+});
