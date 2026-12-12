@@ -9,7 +9,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.3"><img src="https://img.shields.io/badge/Upstream-v2.20.3-64748b" height="20" alt="Upstream v2.20.3" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.40%2B-0f172a" height="20" alt="Antigravity 2.33-2.40+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -377,8 +377,8 @@ sh ./install.sh
 ## 更新日志
 
 ### v1.3.0（同步集成上游 v2.19.5 - v2.20.3）
-- **全面适配 Antigravity 2.39.0 并集成上游 `v2.19.5` - `v2.20.3`**：
-  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.3` 全部更新：恢复 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口兼容，新增原生系统右键菜单汉化、13 种界面语言（含泰语）与 16 币种汇率、独立「翻译 Antigravity 原生界面」开关、本地 Claude Code CLI 子智能体与原生自动唤醒、输入框 Git 分支栏、离线 Office 与本地 HTML 预览、多主题自定义样式与 WebDAV 非敏感配置同步，以及 macOS 唤醒钩子与更新锁恢复修复。
+- **全面适配 Antigravity 2.39.0 - 2.40.0 并集成上游 `v2.19.5` - `v2.20.3`**：
+  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.3` 全部更新并移植 2.40.0 HTTP 本地主窗口与源码拉取兼容补丁（#591）：恢复 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口兼容，同时兼容 2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取；新增原生系统右键菜单汉化、13 种界面语言（含泰语）与 16 币种汇率、独立「翻译 Antigravity 原生界面」开关、本地 Claude Code CLI 子智能体与原生自动唤醒、输入框 Git 分支栏、离线 Office 与本地 HTML 预览、多主题自定义样式与 WebDAV 非敏感配置同步，以及 macOS 唤醒钩子与更新锁恢复修复。
 - **Codex 定制能力全面接入 2.39.0 作用域与动图增强**：
   - 将 Codex 进度钩子、文本过渡抑制、图片无压缩直传与注释胶囊全部接入 2.39.0 作用域钩子桥接；解除 3 MiB 图片压缩限制并保留 GIF 动图原画质传输；适配 Antigravity 2.38+ `.shimmer-text-track` 流光结构修复进度文字漂移，并参照本机 Codex 桌面端抬升流光基准亮度（68% 主色底至 100% 主色高光）、收窄 48px 底部渐隐带至 24px 及追加最新轮次底部留白，解决长任务状态行贴近输入框且偏暗的问题。
 

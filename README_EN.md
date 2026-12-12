@@ -9,7 +9,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.3"><img src="https://img.shields.io/badge/Upstream-v2.20.3-64748b" height="20" alt="Upstream v2.20.3" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.40%2B-0f172a" height="20" alt="Antigravity 2.33-2.40+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -377,8 +377,8 @@ The extensions below are maintained and published independently by community aut
 ## Changelog
 
 ### v1.3.0 (Synced with upstream v2.19.5 - v2.20.3)
-- **Full Antigravity 2.39.0 compatibility & upstream `v2.19.5` - `v2.20.3` integration**:
-  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.3`: Antigravity 2.39.0 Closure-IIFE scope bridge and new quota service support, localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, WebDAV non-secret sync, and macOS wakeup hook / update-lock recovery fixes.
+- **Full Antigravity 2.39.0 - 2.40.0 compatibility & upstream `v2.19.5` - `v2.20.3` integration**:
+  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.3` plus the Antigravity 2.40.0 HTTP Hub window and bundle loading fix (#591): supports both 2.39.0 Closure-IIFE scope bridging / quota sync and 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetches, along with localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, WebDAV non-secret sync, and macOS wakeup hook / update-lock recovery fixes.
 - **Codex Edition upgrades for 2.39.0 & lossless media**:
   - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39.0 Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout to prevent shimmer text drift, and matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) while trimming the 48px bottom fade overlay to 24px with extra latest-turn clearance so long-task status text stays clear of the composer edge.
 
