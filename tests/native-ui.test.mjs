@@ -8,6 +8,7 @@ import { resolveCurrentAccount } from '../lib/account-helpers.mjs';
 import { getLocalePack } from '../lib/locales/index.mjs';
 import { toZhTw } from '../lib/zh-tw.mjs';
 import { findComposerPasteTarget } from '../lib/native-composer-drop.mjs';
+import { createMotionController } from '../lib/native-motion.mjs';
 import { nativeSource, sendHostReply } from '../lib/native-host.mjs';
 
 const source = readFileSync(new URL('../lib/native-ui.js', import.meta.url), 'utf8');
@@ -823,6 +824,140 @@ test('native-bindings resolves 2.34.0 notification hook without type:"add" and s
   const resolvedMd = makeEnvWithMd(nativeMd);
   assert.equal(resolvedMd.names.markdown, 'c4');
   assert.equal(resolvedMd.bindings.markdown, nativeMd);
+});
+
+test('native-bindings resolves 2.41.0 CompactTooltip and prefers CompactTooltipBaseUi when both exist', () => {
+  const bindingsSource = readFileSync(new URL('../lib/native-bindings.js', import.meta.url), 'utf8');
+  const resolveWith = extraGlobals => {
+    const ctx = vm.createContext({
+      React: {},
+      createFileRoute: () => opts => opts,
+      HC: () => ({ defaultOpen: 1, matchTriggerWidth: 1, disableMobileSheet: 1 }),
+      IC: () => ({ startDragTracking: 1, tag: 'popover-trigger-element', asChild: 1 }),
+      JC: () => ({ scrollContainerClassName: 1, arrowNavigable: 1, matchTriggerWidth: 1 }),
+      KC: () => ({ asChild: 1, isMobile: 1, setIsOpen: 1 }),
+      GC: () => ({ tooltipPlace: 1, secondaryAction: 1, tag: 'main-row-trigger' }),
+      Uy: () => ({ paddingClassName: 1, computedAriaLabel: 1, asChild: 1 }),
+      XP: () => ({ onCheckedChange: 1, desc: 'aria-describedby', role:"switch" }),
+      UP: ({label: a}) => ({ rightElement: a, extraContent: 1, descriptionId: 1 }),
+      TP: () => 'agy-card bg-transparent rounded-xl border border-border overflow-hidden divide-y divide-border',
+      VP: () => ({ headerRight: 1, defaultCollapsed: 1, forceExpanded: 1 }),
+      dq: ({name: a}) => ({ cls: 'google-symbols', kind: 'Icon', a }),
+      k0: ({trigger: a}) => ({ triggerVisible: a, onCollapseComplete: 1, defaultExpanded: 1 }),
+      kT: () => ({ ownsHighlight: 1, onHighlightExit: 1, onSearchQueryChange: 1 }),
+      lT: () => ({ asChild: 1, openOnHover: 1, closeDelay: 1, attr: "data-no-drag" }),
+      mT: () => ({ collisionBoundary: 1, pad: 1, alignOffset: 1, keepMounted: 1 }),
+      nT: () => ({ highlighted: 1, selected: 1, action: 1, description: 1, managedHighlight: 1 }),
+      HU: s => s.sourceTrajectoryStepInfo?.stepIndex,
+      Kc: x => x,
+      segmentFn: () => ({ getStepRendererConfig: 1, hasBeenCollapsed: 1, leadingSteps: 1 }),
+      menuFn: function m(a,{onRenameClick:b}) { return { b, onRestoreClick: 1, onCreateGroup: 1 }; },
+      Proto: { CascadeConfigSchema: {} },
+      Wb: x => { const o = Object.create(null); o.$typeName=x.members+'oneof'; return o; },
+      IJ: s => { const x = {}; x._dirtyElements=1; x._dirtyLeaves=1; x._parsed=!0; return JSON.parse(s); },
+      LN: s => JSON.stringify({ version:1, singleParagraph: s, type:"root" }),
+      ...extraGlobals
+    });
+    vm.runInContext(`resolveFn = function(checkpointConfig=void 0){ const x=Kc(Proto.CascadeConfigSchema, checkpointConfig); return { lookupCustomModelInfo: x, customModelInfoOverride: 1 }; };`, ctx);
+    vm.runInContext(bindingsSource, ctx);
+    return ctx.__agyResolveNativeBindings([]);
+  };
+
+  // 2.41.0: CompactTooltipBaseUi removed, renamed to CompactTooltip (wrapped in React.memo or memo(forwardRef))
+  const compact241 = { $$typeof: Symbol.for('react.memo'), type: () => 'tip-241', displayName: 'CompactTooltip' };
+  const resolved241 = resolveWith({ JG: compact241 });
+  assert.equal(resolved241.names.Sy, 'JG');
+  assert.equal(resolved241.bindings.Sy, compact241);
+
+  const forwarded241 = {
+    $$typeof: Symbol.for('react.memo'),
+    type: {
+      $$typeof: Symbol.for('react.forward_ref'),
+      render: () => 'tip-forwarded'
+    },
+    displayName: 'CompactTooltip'
+  };
+  const resolvedForwarded = resolveWith({ JG: forwarded241 });
+  assert.equal(resolvedForwarded.names.Sy, 'JG');
+  assert.equal(resolvedForwarded.bindings.Sy, forwarded241);
+
+  // When both legacy CompactTooltipBaseUi and CompactTooltip exist, prefer CompactTooltipBaseUi regardless of registration order
+  const legacyBaseUi = () => 'tip-legacy'; legacyBaseUi.displayName = 'CompactTooltipBaseUi';
+  const resolvedBoth = resolveWith({ JG: compact241, qzb: legacyBaseUi });
+  assert.equal(resolvedBoth.names.Sy, 'qzb');
+  assert.equal(resolvedBoth.bindings.Sy, legacyBaseUi);
+
+  // Ambiguous CompactTooltipBaseUi must still fail instead of silently falling back
+  const legacyDup = () => 'tip-legacy-dup'; legacyDup.displayName = 'CompactTooltipBaseUi';
+  assert.throws(() => resolveWith({ a: legacyBaseUi, b: legacyDup, JG: compact241 }), /Antigravity compatibility: Sy \(a,b\)/);
+
+  // Ambiguous CompactTooltip when CompactTooltipBaseUi is absent must fail
+  const compactDup = () => 'tip-241-dup'; compactDup.displayName = 'CompactTooltip';
+  assert.throws(() => resolveWith({ JG: compact241, KH: compactDup }), /Antigravity compatibility: Sy \(JG,KH\)/);
+
+  // Missing both must fail with Sy (missing)
+  assert.throws(() => resolveWith({}), /Antigravity compatibility: Sy \(missing\)/);
+});
+
+test('native-bindings resolves 2.41.0 localized sidebarItems via type:"show-more" and prefers legacy See all ( when present', () => {
+  const bindingsSource = readFileSync(new URL('../lib/native-bindings.js', import.meta.url), 'utf8');
+  const resolveWith = extraGlobals => {
+    const Sy = () => null; Sy.displayName = 'CompactTooltipBaseUi';
+    const ctx = vm.createContext({
+      React: {},
+      createFileRoute: () => opts => opts,
+      HC: () => ({ defaultOpen: 1, matchTriggerWidth: 1, disableMobileSheet: 1 }),
+      IC: () => ({ startDragTracking: 1, tag: 'popover-trigger-element', asChild: 1 }),
+      JC: () => ({ scrollContainerClassName: 1, arrowNavigable: 1, matchTriggerWidth: 1 }),
+      KC: () => ({ asChild: 1, isMobile: 1, setIsOpen: 1 }),
+      GC: () => ({ tooltipPlace: 1, secondaryAction: 1, tag: 'main-row-trigger' }),
+      Uy: () => ({ paddingClassName: 1, computedAriaLabel: 1, asChild: 1 }),
+      XP: () => ({ onCheckedChange: 1, desc: 'aria-describedby', role:"switch" }),
+      UP: ({label: a}) => ({ rightElement: a, extraContent: 1, descriptionId: 1 }),
+      TP: () => 'agy-card bg-transparent rounded-xl border border-border overflow-hidden divide-y divide-border',
+      VP: () => ({ headerRight: 1, defaultCollapsed: 1, forceExpanded: 1 }),
+      dq: ({name: a}) => ({ cls: 'google-symbols', kind: 'Icon', a }),
+      k0: ({trigger: a}) => ({ triggerVisible: a, onCollapseComplete: 1, defaultExpanded: 1 }),
+      Sy,
+      kT: () => ({ ownsHighlight: 1, onHighlightExit: 1, onSearchQueryChange: 1 }),
+      lT: () => ({ asChild: 1, openOnHover: 1, closeDelay: 1, attr: "data-no-drag" }),
+      mT: () => ({ collisionBoundary: 1, pad: 1, alignOffset: 1, keepMounted: 1 }),
+      nT: () => ({ highlighted: 1, selected: 1, action: 1, description: 1, managedHighlight: 1 }),
+      HU: s => s.sourceTrajectoryStepInfo?.stepIndex,
+      Kc: x => x,
+      segmentFn: () => ({ getStepRendererConfig: 1, hasBeenCollapsed: 1, leadingSteps: 1 }),
+      menuFn: function m(a,{onRenameClick:b}) { return { b, onRestoreClick: 1, onCreateGroup: 1 }; },
+      Proto: { CascadeConfigSchema: {} },
+      Wb: x => { const o = Object.create(null); o.$typeName=x.members+'oneof'; return o; },
+      IJ: s => { const x = {}; x._dirtyElements=1; x._dirtyLeaves=1; x._parsed=!0; return JSON.parse(s); },
+      LN: s => JSON.stringify({ version:1, singleParagraph: s, type:"root" }),
+      ...extraGlobals
+    });
+    vm.runInContext(`resolveFn = function(checkpointConfig=void 0){ const x=Kc(Proto.CascadeConfigSchema, checkpointConfig); return { lookupCustomModelInfo: x, customModelInfoOverride: 1 }; };`, ctx);
+    vm.runInContext(bindingsSource, ctx);
+    return ctx.__agyResolveNativeBindings([]);
+  };
+
+  // 2.41.0: hardcoded 'See all (' replaced by i18n helper while keeping onlyShowFirstFewConvos, show-more-, and type:"show-more"
+  const sidebar241 = function ndd({ onlyShowFirstFewConvos: p }) { return p ? { type:"show-more", id: `show-more-a` } : null; };
+  const resolved241 = resolveWith({ ndd: sidebar241 });
+  assert.equal(resolved241.names.sidebarItems, 'ndd');
+  assert.equal(resolved241.bindings.sidebarItems, sidebar241);
+
+  // Legacy 'See all (' style is preferred when both exist
+  const legacySidebar = function oldSb({ onlyShowFirstFewConvos: p }) { return p ? { type:"show-more", id: `show-more-a`, label: 'See all (5)' } : null; };
+  const resolvedBoth = resolveWith({ ndd: sidebar241, oldSb: legacySidebar });
+  assert.equal(resolvedBoth.names.sidebarItems, 'oldSb');
+  assert.equal(resolvedBoth.bindings.sidebarItems, legacySidebar);
+
+  // Ambiguous matches degrade gracefully without throwing
+  const sidebarDup = function ndd2({ onlyShowFirstFewConvos: p }) { return p ? { type:"show-more", id: `show-more-b` } : null; };
+  const resolvedDup = resolveWith({ ndd: sidebar241, ndd2: sidebarDup });
+  assert.equal(resolvedDup.bindings.sidebarItems, undefined);
+
+  // Absent sidebarItems stays optional without throwing
+  const resolvedNone = resolveWith({});
+  assert.equal(resolvedNone.bindings.sidebarItems, undefined);
 });
 
 test('overview mounts both progress and overviewQuota in stable order without insertBefore ping-pong', async () => {
@@ -2061,7 +2196,9 @@ test('codexStyle defaults inject ordered CSS rules, apply DOM attrs/vars, respec
   assert.equal(styleProps.get('--agy-codex-dark-bubble-border'), 'transparent');
   assert.ok(css.includes('--primary-foreground:var(--agy-codex-dark-primary-fg,#FFFFFF)'));
   assert.ok(css.includes(':is(html.dark[data-agy-codex-style][data-agy-codex-font-sans],html[data-agy-codex-style][data-agy-codex-font-sans] .dark)'));
+  assert.ok(css.includes(':is(html.dark[data-agy-codex-style][data-agy-codex-font-content],html[data-agy-codex-style][data-agy-codex-font-content] .dark)'));
   assert.ok(css.includes(':is(html.dark[data-agy-codex-style][data-agy-codex-font-mono],html[data-agy-codex-style][data-agy-codex-font-mono] .dark)'));
+  assert.ok(css.includes('@supports (corner-shape:superellipse(1.5))'));
   assert.ok(css.includes('html[data-agy-codex-style] [data-agy-powertools-root="completion"]{margin-block:0}'));
   assert.ok(css.includes('text-decoration:underline dashed .5px currentColor!important'));
   assert.ok(css.includes('html[data-agy-codex-style][data-agy-codex-theme]:not([data-agy-user-bubble]) [data-testid="user-input-step"] [data-testid="user-message-bubble"]'));
@@ -2115,7 +2252,7 @@ test('silent local Codex profile auto-detection applies custom profile when foun
   const localConfig = {
     id: 'local',
     dark: {
-      ...codexHelpers.deriveCodexPalette({ surface: '#121212', ink: '#F5F5F5', accent: '#60A5FA', contrast: 75, fonts: { ui: 'Inter', code: '"JetBrains Mono", monospace' } }, true, presetConfig.dark)
+      ...codexHelpers.deriveCodexPalette({ surface: '#121212', ink: '#F5F5F5', accent: '#60A5FA', contrast: 75, fonts: { ui: 'Inter', content: 'PingFang SC', code: '"JetBrains Mono", monospace' } }, true, presetConfig.dark)
     },
     light: {
       ...codexHelpers.deriveCodexPalette({ surface: '#FAFAFA', ink: '#111111', accent: '#2563EB', contrast: 50 }, false, presetConfig.light)
@@ -2156,13 +2293,16 @@ test('silent local Codex profile auto-detection applies custom profile when foun
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-size'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-code-font-size'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-sans'), true);
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-content'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-mono'), true);
   assert.equal(styleProps.get('--agy-codex-max-width'), '64rem');
   assert.equal(styleProps.get('--agy-codex-font-size'), '15px');
   assert.equal(styleProps.get('--agy-codex-code-font-size'), '13px');
   assert.equal(styleProps.get('--agy-codex-dark-font-sans'), '"Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
+  assert.equal(styleProps.get('--agy-codex-dark-font-content'), '"PingFang SC", "Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
   assert.equal(styleProps.get('--agy-codex-dark-font-mono'), '"JetBrains Mono", monospace, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)');
   assert.equal(styleProps.has('--agy-codex-light-font-sans'), false);
+  assert.equal(styleProps.has('--agy-codex-light-font-content'), false);
   assert.equal(styleProps.get('--agy-codex-dark-surface'), '#121212');
   assert.equal(styleProps.get('--agy-codex-dark-primary-fg'), '#111827');
   assert.equal(capturedEnv.codexStyleProfile().detected, true);
@@ -2171,6 +2311,7 @@ test('silent local Codex profile auto-detection applies custom profile when foun
   await capturedEnv.change({ codexStyle: false });
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-local'), false);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-sans'), false);
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-content'), false);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-mono'), false);
   assert.equal([...styleProps.keys()].some(k => k.startsWith('--agy-codex-')), false);
 
@@ -2181,6 +2322,7 @@ test('silent local Codex profile auto-detection applies custom profile when foun
   p.context.__agyPowertools.dispose();
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-local'), false);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-sans'), false);
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-content'), false);
   assert.equal([...styleProps.keys()].some(k => k.startsWith('--agy-codex-')), false);
 });
 
@@ -2380,7 +2522,7 @@ test('codexStyle works without __agyCodexStyle helper using inline fallback and 
     sources: { configToml: { path: '/Users/test/.codex/config.toml', exists: true, parsed: true } },
     local: {
       typography: { maxWidth: '64rem', uiFontSizePx: 16, codeFontSizePx: 13, lineHeight: 1.65, blockGapPx: 14, fontSmoothing: true },
-      dark: { fonts: { ui: 'Inter', code: 'Fira Code' } }
+      dark: { fonts: { ui: 'Inter', content: 'Noto Sans SC', code: 'Fira Code' } }
     }
   });
   await p1;
@@ -2389,11 +2531,13 @@ test('codexStyle works without __agyCodexStyle helper using inline fallback and 
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-size'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-code-font-size'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-mono'), true);
+  assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-content'), true);
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-font-sans'), true);
   assert.equal(styleProps.get('--agy-codex-max-width'), '64rem');
   assert.equal(styleProps.get('--agy-codex-font-size'), '16px');
   assert.equal(styleProps.get('--agy-codex-code-font-size'), '13px');
   assert.equal(styleProps.get('--agy-codex-dark-font-sans'), '"Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
+  assert.equal(styleProps.get('--agy-codex-dark-font-content'), '"Noto Sans SC", "Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
   assert.equal(styleProps.get('--agy-codex-dark-font-mono'), '"Fira Code", var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)');
   assert.equal(styleProps.has('--agy-codex-light-font-sans'), false);
   assert.equal(styleProps.get('--agy-codex-dark-surface'), '#181818');
@@ -7661,9 +7805,9 @@ test('Issues #115/#116: muted & icon-only composer indicators (main + subagent),
   assert.equal(flexRow.children.includes(rootMounts.get('ring')), true, 'main telemetry indicators stay inline inside .agy-composer-footer flex row');
   assert.equal(subFooter.children.includes(rootMounts.get('subagent-composer')), true, 'subagent telemetry indicators stay inline inside subagent footer');
   assert.match(collectText(findById(mainTree, 'agy-context-ring-trigger')), /88%/);
-  assert.match(collectText(findById(mainTree, 'agy-speed-stats-trigger')), /78 tok\/s/);
+  assert.match(collectText(findById(mainTree, 'agy-speed-stats-trigger')), /78\.0 tok\/s/);
   assert.match(collectText(findById(subTree, 'agy-subagent-context-ring-trigger')), /96%/);
-  assert.match(collectText(findById(subTree, 'agy-subagent-speed-stats-trigger')), /84 tok\/s/);
+  assert.match(collectText(findById(subTree, 'agy-subagent-speed-stats-trigger')), /84\.0 tok\/s/);
   assert.equal(findById(mainTree, 'agy-context-ring-trigger').props.style.color, 'var(--warning)');
   assert.equal(findById(mainTree, 'agy-speed-stats-trigger').props.style.color, 'var(--success)');
   const quotaTrigger = findById(mainTree, 'agy-composer-quota-trigger');
@@ -7673,6 +7817,18 @@ test('Issues #115/#116: muted & icon-only composer indicators (main + subagent),
   assert.equal(quotaTrigger.props.style.color, 'var(--warning)');
   assert.ok(collectText(quotaTrigger).includes('42%'));
   assert.equal(findAll(mainTree, n => String(n.props?.className || '').includes('agy-composer-label')).length, 3);
+  // Issue #596: whole-number speeds keep one decimal, and every footer label reserves the width of a common reading.
+  const labelOf = (tree, id) => findAll(findById(tree, id), n => String(n.props?.className || '').includes('agy-composer-label'))[0];
+  assert.equal(collectText(labelOf(mainTree, 'agy-speed-stats-trigger')).trim(), '78.0 tok/s');
+  assert.equal(collectText(labelOf(subTree, 'agy-subagent-speed-stats-trigger')).trim(), '84.0 tok/s');
+  assert.equal(labelOf(mainTree, 'agy-speed-stats-trigger').props['data-agy-reserve'], '999.9 tok/s');
+  assert.equal(labelOf(subTree, 'agy-subagent-speed-stats-trigger').props['data-agy-reserve'], '999.9 tok/s');
+  assert.equal(labelOf(mainTree, 'agy-context-ring-trigger').props['data-agy-reserve'], '99.9%');
+  assert.equal(labelOf(subTree, 'agy-subagent-context-ring-trigger').props['data-agy-reserve'], '99.9%');
+  assert.equal(labelOf(mainTree, 'agy-composer-quota-trigger').props['data-agy-reserve'], '100%');
+  assert.match(findById(subTree, 'agy-subagent-speed-stats-trigger').props['data-pt-tip'], /84\.0 tok\/s$/);
+  const subSpeedIconBox = findById(subTree, 'agy-subagent-speed-stats-trigger').children.find(c => c?.type === 'span' && !String(c.props?.className || '').includes('agy-composer-label'));
+  assert.equal(subSpeedIconBox.props.style.flexShrink, 0, 'subagent speed icon must not shrink when the footer is tight');
 
   // Popover renders 268px MD3 Expressive wavy bar layout (no 当前 pill, 13px group headers > sub-rows, wavy SVG bars, sleek ghost link footer)
   const quotaPop = findById(mainTree, 'agy-composer-quota-popover');
@@ -7819,6 +7975,9 @@ test('Issues #115/#116: muted & icon-only composer indicators (main + subagent),
   assert.equal(lbl5h.props.style.color, 'var(--success)');
   assert.equal(collectText(lblWeekly), '42%');
   assert.equal(lblWeekly.props.style.color, 'var(--warning)');
+  // Issue #596: each dual quota number reserves the width of 100% so 100% -> 42% -> 9% never shrinks the trigger.
+  assert.equal(lbl5h.props['data-agy-reserve'], '100%');
+  assert.equal(lblWeekly.props['data-agy-reserve'], '100%');
   assert.match(collectText(dualTrigger), /88%\s*\/\s*42%/);
 
   // Dual mode respects muted & compact settings (single concentric ring icon only!)
@@ -11999,6 +12158,7 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
   p.context.requestAnimationFrame = cb => { const id = nextRaf++; rafQueue.set(id, cb); return id; };
   p.context.cancelAnimationFrame = id => { rafQueue.delete(id); };
 
+  const uniformCalls = [];
   const mockGl = {
     VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
     ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, COLOR_BUFFER_BIT: 8, TRIANGLE_STRIP: 9,
@@ -12007,7 +12167,7 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
     createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, deleteBuffer() {},
     getAttribLocation: () => 0, enableVertexAttribArray() {}, vertexAttribPointer() {}, useProgram() {},
     getUniformLocation: (_prog, name) => name, viewport() {}, uniform2f() {}, uniform1f() {},
-    uniform4fv() {}, uniform1i() {}, clearColor() {}, clear() {}, drawArrays() {},
+    uniform4fv: (loc, val) => uniformCalls.push([loc, Array.from(val)]), uniform1i() {}, clearColor() {}, clear() {}, drawArrays() {},
     isContextLost: () => false
   };
   const mockCanvas = {
@@ -12020,7 +12180,13 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
   p.document.createElement = tag => {
     const el = origCreateEl.call(p.document, tag);
     if (tag === 'canvas') {
-      el.getContext = () => ({ clearRect() {}, fillRect() {}, getImageData: () => ({ data: [66, 133, 244, 255] }) });
+      let lastFill = '';
+      el.getContext = () => ({
+        clearRect() {},
+        set fillStyle(v) { if (v !== 'rgba(0,0,0,0)') lastFill = v; },
+        fillRect() {},
+        getImageData: () => ({ data: lastFill === '#d2738a' ? [210, 115, 138, 255] : [66, 133, 244, 255] })
+      });
     }
     return el;
   };
@@ -12042,7 +12208,12 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
     borderRadius: '20px',
     display: 'flex',
     color: 'rgb(66, 133, 244)',
-    getPropertyValue: prop => (el === p.document.documentElement && prop === '--primary' ? '#4285F4' : '')
+    getPropertyValue: prop => {
+      if (prop !== '--primary') return '';
+      if (el === p.document.body) return '#d2738a';
+      if (el === p.document.documentElement) return '#4285F4';
+      return '';
+    }
   });
   p.context.React.createElement = (type, props, ...children) => ({ type, props: props || {}, children });
   p.context.React.Fragment = 'fragment';
@@ -12107,6 +12278,11 @@ test('ComposerWorkingBeam avoids document.body mutations in accent palette and f
     cb(ts);
   }
   assert.equal(bodyAppends, 0, 'resolveAccentRgb must not append temporary probe elements to document.body');
+  const colorsArr = uniformCalls.find(([loc]) => loc === 'u_colors[0]')?.[1];
+  assert.ok(
+    colorsArr && Math.abs(colorsArr[0] - 210 / 255) < 0.01 && Math.abs(colorsArr[1] - 115 / 255) < 0.01 && Math.abs(colorsArr[2] - 138 / 255) < 0.01,
+    `expected #d2738a RGB from document.body in u_colors[0], got ${JSON.stringify(colorsArr)}`
+  );
 
   // webglcontextlost must stop RAF and switch to SVG fallback cleanly
   let prevented = false;
@@ -15942,6 +16118,28 @@ test('ContextDetails handles post-compact cache suppression, unknown/overflow ca
   partial.p.context.__agyPowertools.dispose();
 });
 
+test('Issue #596: footer metric labels reserve common widths without overriding the narrow-footer icon-only rules', () => {
+  const reserveAt = source.indexOf(':where(.agy-composer-label[data-agy-reserve],.agy-composer-label [data-agy-reserve])');
+  const firstContainerAt = source.indexOf('@container input-footer');
+  assert.ok(reserveAt > 0, 'reserve rule must exist');
+  assert.ok(reserveAt < firstContainerAt, 'reserve rule must come before the narrow-footer rules');
+  // Zero specificity: no class or attribute outside :where(), so the narrow-footer display:none still wins.
+  assert.match(source, /\n\s*:where\(\.agy-composer-label\[data-agy-reserve\],\.agy-composer-label \[data-agy-reserve\]\)\{display:inline-block;white-space:nowrap;text-align:start\}/);
+  // The invisible copy uses the label's own font (zoom, theme and native typography follow it) and adds no height.
+  const ghost = source.match(/:where\(\.agy-composer-label\[data-agy-reserve\],\.agy-composer-label \[data-agy-reserve\]\)::after\{([^}]*)\}/)?.[1] || '';
+  for (const decl of ['content:attr(data-agy-reserve)', 'display:block', 'height:0', 'overflow:hidden', 'visibility:hidden', 'white-space:nowrap']) {
+    assert.ok(ghost.includes(decl), `ghost rule missing ${decl}`);
+  }
+  assert.doesNotMatch(ghost, /font|color|\bch\b|px/, 'ghost must not hard-code type, color or width');
+  // Narrow footers still collapse every metric to its 28px icon button.
+  assert.match(source, /@container input-footer \(max-width: 500px\)\{[^}]*width:28px;min-width:28px[^}]*\}\s*\[data-testid="agy-speed-stats-trigger"\] \.agy-composer-label,\[data-testid="agy-subagent-speed-stats-trigger"\] \.agy-composer-label,\[data-testid="agy-composer-quota-trigger"\] \.agy-composer-label\{display:none\}/);
+  assert.match(source, /@container input-footer \(max-width: 400px\)\{[^}]*width:28px;min-width:28px[^}]*\}\s*\[data-testid="agy-context-ring-trigger"\] \.agy-composer-label,\[data-testid="agy-subagent-context-ring-trigger"\] \.agy-composer-label\{display:none\}/);
+  assert.match(source, /FOOTER_LABEL_RESERVE = Object\.freeze\(\{ speed: '999\.9 tok\/s', context: '99\.9%', quota: '100%' \}\)/);
+  // No raw speed interpolation is left on footer triggers.
+  assert.doesNotMatch(source, /agy-composer-label[^\n]*`\$\{liveSpeed\} tok\/s`/);
+  assert.doesNotMatch(source, /'data-pt-tip':[^\n]*\$\{liveSpeed\} tok\/s/);
+});
+
 test('Composer telemetry polish: <0.1% label, logarithmic SpeedIcon dial, thinking token share/tip, subagent parity, and letterboxed SVG hover', async () => {
   const p = page(true);
   p.context.location.pathname = '/c/conv-polish-pr3';
@@ -16118,7 +16316,8 @@ test('Composer telemetry polish: <0.1% label, logarithmic SpeedIcon dial, thinki
   const subCtxTrigger = findAll(subTree, n => n.props?.['data-testid'] === 'agy-subagent-context-ring-trigger')[0];
   const subSpdTrigger = findAll(subTree, n => n.props?.['data-testid'] === 'agy-subagent-speed-stats-trigger')[0];
   assert.ok(collectText(subCtxTrigger).includes('≈6%'));
-  assert.ok(collectText(subSpdTrigger).includes('140 tok/s'));
+  assert.ok(collectText(subSpdTrigger).includes('140.0 tok/s'));
+  assert.ok(collectText(spdTrigger).includes('180.0 tok/s'));
 
   p.context.__agyPowertools.dispose();
 });
@@ -20001,5 +20200,215 @@ test('disabling all composer and overview UI toggles unmounts residual ring, ove
   assert.equal(overviewRow.hasAttribute('data-pt-tip'), false);
   assert.equal(overviewRow.hasAttribute('data-agy-native-title'), false);
 
+  p.context.__agyPowertools.dispose();
+});
+
+test('ComposerWorkingBeam resets box on collapse, pauses offscreen, and honors animationFps throttle + blur pause', async () => {
+  const p = page(true);
+  const docListeners = new Map();
+  const winListeners = new Map();
+  const addTo = (map, type, fn) => { if (!map.has(type)) map.set(type, new Set()); map.get(type).add(fn); };
+  const removeFrom = (map, type, fn) => { map.get(type)?.delete(fn); };
+  p.document.hidden = false;
+  let focused = true;
+  p.document.hasFocus = () => focused;
+  p.document.getAnimations = () => [];
+  const origDocAdd = p.document.addEventListener;
+  p.document.addEventListener = (type, fn, opts) => { addTo(docListeners, type, fn); origDocAdd?.(type, fn, opts); };
+  p.document.removeEventListener = (type, fn) => removeFrom(docListeners, type, fn);
+  p.context.__agyPlatform = 'darwin';
+  p.context.createMotionController = createMotionController;
+  p.context.performance = globalThis.performance;
+  p.context.window = {
+    addEventListener: (type, fn) => addTo(winListeners, type, fn),
+    removeEventListener: (type, fn) => removeFrom(winListeners, type, fn)
+  };
+  p.context.innerWidth = 1920;
+  p.context.innerHeight = 1080;
+
+  let roCb = null;
+  p.context.ResizeObserver = class {
+    constructor(cb) { roCb = cb; }
+    observe() {}
+    disconnect() {}
+  };
+  let ioCb = null;
+  let ioDisconnected = false;
+  p.context.IntersectionObserver = class {
+    constructor(cb) { ioCb = cb; }
+    observe() {}
+    disconnect() { ioDisconnected = true; }
+  };
+
+  const rafQueue = new Map();
+  let nextRaf = 1;
+  p.context.requestAnimationFrame = cb => { const id = nextRaf++; rafQueue.set(id, cb); return id; };
+  p.context.cancelAnimationFrame = id => { rafQueue.delete(id); };
+
+  let glClears = 0;
+  const mockGl = {
+    VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4,
+    ARRAY_BUFFER: 5, STATIC_DRAW: 6, FLOAT: 7, COLOR_BUFFER_BIT: 8, TRIANGLE_STRIP: 9,
+    createShader: () => ({}), shaderSource() {}, compileShader() {}, getShaderParameter: () => true, deleteShader() {},
+    createProgram: () => ({}), attachShader() {}, linkProgram() {}, getProgramParameter: () => true, deleteProgram() {},
+    createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, deleteBuffer() {},
+    getAttribLocation: () => 0, enableVertexAttribArray() {}, vertexAttribPointer() {}, useProgram() {},
+    getUniformLocation: (_prog, name) => name, viewport() {}, uniform2f() {}, uniform1f() {}, uniform4fv() {}, uniform1i() {},
+    clearColor() {},
+    clear() { glClears++; },
+    drawArrays() {}
+  };
+  const mockCanvas = { width: 0, height: 0, isConnected: true, getContext: () => mockGl, addEventListener() {}, removeEventListener() {} };
+
+  let cardRect = { width: 640, height: 104, top: 800, left: 100, bottom: 904, right: 740 };
+  const card = {
+    children: [],
+    isConnected: true,
+    firstChild: null,
+    getBoundingClientRect: () => cardRect,
+    insertBefore(node) { node.isConnected = true; this.children.push(node); }
+  };
+  const model = {
+    isConnected: true,
+    textContent: 'Gemini 4 Neon',
+    parentElement: { children: [], insertBefore() {} },
+    nextSibling: null,
+    closest: sel => sel === '.surface-composer-card' ? card : null
+  };
+  p.context.getComputedStyle = () => ({ borderRadius: '20px', display: 'flex', color: 'rgb(66, 133, 244)' });
+  p.context.React.createElement = (type, props, ...children) => ({ type, props: props || {}, children });
+  p.context.React.Fragment = 'fragment';
+  p.context.React.useId = () => ':r-beam-throttle:';
+  p.context.__agyNativeAdapter.wrap = el => el;
+  const renderedTrees = [];
+  p.context.ReactDOM = {
+    createRoot(mount) {
+      return {
+        render(tree) { if (mount.dataset?.agyPowertoolsRoot === 'quota-halo') renderedTrees.push(tree); },
+        unmount() {}
+      };
+    }
+  };
+  p.document.querySelectorAll = sel => sel === '[data-testid="model-selector-trigger"]' ? [model] : [];
+  p.context.__agyNativeAdapter.composerCascadeId = () => 'conv-beam-throttle';
+  p.context.__agyNativeAdapter.executionState = cid => ({ conversationId: cid, status: 2, notFullyIdle: true });
+  p.context.__agyInitialSettings = { enabled: true, composerWorkingBeam: true, animationFps: 15 };
+  p.context.__agyPowertoolsHost = raw => {
+    const req = JSON.parse(raw);
+    queueMicrotask(() => p.context.__agyPowertoolsReceive(req.id, req.method === 'settings.get' ? p.context.__agyInitialSettings : {}));
+  };
+  vm.runInContext(source, p.context);
+  await new Promise(r => setTimeout(r, 20));
+
+  const timerQueue = new Map();
+  let nextTimer = 1;
+  const origSetTimeout = p.context.setTimeout;
+  const origClearTimeout = p.context.clearTimeout;
+  p.context.setTimeout = (cb, ms) => { const id = nextTimer++; timerQueue.set(id, { cb, ms }); return id; };
+  p.context.clearTimeout = id => { timerQueue.delete(id); };
+
+  const haloTree = renderedTrees.at(-1);
+  const refs = [];
+  let refIdx = 0;
+  const states = [];
+  let stateIdx = 0;
+  const pendingEffects = [];
+  p.context.React.useRef = init => {
+    const i = refIdx++;
+    if (!(i in refs)) refs[i] = { current: init };
+    return refs[i];
+  };
+  p.context.React.useState = init => {
+    const i = stateIdx++;
+    if (!(i in states)) states[i] = typeof init === 'function' ? init() : init;
+    return [states[i], v => { states[i] = typeof v === 'function' ? v(states[i]) : v; }];
+  };
+  p.context.React.useEffect = fn => { pendingEffects.push(fn); };
+
+  // First render sets box to 640x104
+  haloTree.type(haloTree.props);
+  pendingEffects.splice(0).forEach(fn => fn());
+  refIdx = 0; stateIdx = 0;
+  const haloOut = haloTree.type(haloTree.props);
+  const beamEl = (Array.isArray(haloOut.children) ? haloOut.children : [haloOut.children]).find(c => c && typeof c.type === 'function');
+  assert.ok(beamEl, 'ComposerWorkingBeam must mount while composer is visible');
+
+  // Collapsing composer to 0x0 must reset box and unmount beam rather than keeping stale dimensions
+  cardRect = { width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0 };
+  roCb?.();
+  refIdx = 0; stateIdx = 0;
+  assert.equal(haloTree.type(haloTree.props), null, 'collapsed composer must reset box and unmount beam');
+
+  // Restore size and mount ComposerWorkingBeam directly to verify IO offscreen pause & 15fps blur pause
+  cardRect = { width: 640, height: 104, top: 800, left: 100, bottom: 904, right: 740 };
+  roCb?.();
+  refs.length = 0; states.length = 0; refIdx = 0; stateIdx = 0; pendingEffects.length = 0;
+  const canvasNode = beamEl.type(beamEl.props);
+  canvasNode.props.ref.current = mockCanvas;
+  const cleanups = [];
+  for (const fn of pendingEffects.splice(0)) {
+    const cleanup = fn();
+    if (typeof cleanup === 'function') cleanups.push(cleanup);
+  }
+  assert.equal(rafQueue.size, 1, 'initial 15fps motion frame should be scheduled while focused and visible');
+
+  // Offscreen via IntersectionObserver pauses and clears canvas
+  const clearsBefore = glClears;
+  ioCb?.([{ isIntersecting: false, intersectionRatio: 0 }]);
+  assert.equal(rafQueue.size, 0, 'offscreen element must cancel scheduled RAF');
+  assert.equal(timerQueue.size, 0, 'offscreen element must not schedule timers');
+  assert.ok(glClears > clearsBefore, 'offscreen pause must clear WebGL canvas');
+
+  // Coming back into viewport while unfocused with animationFps=15 must stay paused (0fps)
+  focused = false;
+  ioCb?.([{ isIntersecting: true, intersectionRatio: 1 }]);
+  assert.equal(rafQueue.size, 0, 'unfocused window with animationFps>0 must not run RAF');
+  assert.equal(timerQueue.size, 0, 'unfocused window with animationFps>0 must pause completely instead of 20fps blur timer');
+
+  // Refocusing immediately resumes motion-throttled rendering
+  focused = true;
+  for (const fn of [...(winListeners.get('focus') || [])]) fn();
+  assert.equal(rafQueue.size, 1, 'refocusing visible composer must resume rendering');
+
+  // Batched IntersectionObserver entries [true, false] must use latest entry and pause
+  const clearsBeforeBatch = glClears;
+  ioCb?.([{ isIntersecting: true, intersectionRatio: 1 }, { isIntersecting: false, intersectionRatio: 0 }]);
+  assert.equal(rafQueue.size, 0, 'batched IO [true, false] must cancel RAF');
+  assert.ok(glClears > clearsBeforeBatch, 'batched IO [true, false] must clear WebGL canvas');
+
+  // Edge contact (isIntersecting=true, intersectionRatio=0) must resume cleanly
+  ioCb?.([{ isIntersecting: true, intersectionRatio: 0 }]);
+  assert.equal(rafQueue.size, 1, 'edge-contact IO entry must resume rendering');
+
+  // Dynamic FPS switch 15 -> 0 while focused must cancel motion callback and never fork duplicate RAF loops
+  p.context.__agyPowertools.setAnimationFps(0);
+  for (const fn of [...(winListeners.get('resize') || [])]) fn();
+  assert.equal(rafQueue.size, 1, 'switching 15 -> 0 must leave exactly one RAF queued');
+  let simTime = 100;
+  for (let step = 0; step < 4; step++) {
+    const callbacks = [...rafQueue.values()];
+    rafQueue.clear();
+    assert.equal(callbacks.length, 1, `frame ${step} must not fork duplicate loops`);
+    simTime += 16;
+    for (const cb of callbacks) cb(simTime);
+  }
+  assert.equal(rafQueue.size, 1, 'single loop must remain queued after 4 frames');
+
+  // Dynamic FPS switch 0 -> 15 while unfocused must immediately cancel the pending 50ms blur timer
+  const blurTimers = () => [...timerQueue.values()].filter(t => t.ms === 50);
+  focused = false;
+  for (const fn of [...(winListeners.get('blur') || [])]) fn();
+  assert.equal(blurTimers().length, 1, 'unfocused 0fps should schedule 50ms blur timer');
+  p.context.__agyPowertools.setAnimationFps(15);
+  refIdx = 0; stateIdx = 0; pendingEffects.length = 0;
+  beamEl.type(beamEl.props);
+  for (const fn of pendingEffects.splice(0)) fn();
+  assert.equal(blurTimers().length, 0, 'switching 0 -> 15 while unfocused must immediately cancel pending blur timer');
+  assert.equal(rafQueue.size, 0, 'unfocused 15fps must stay paused');
+
+  for (const fn of cleanups) fn();
+  assert.equal(ioDisconnected, true);
+  p.context.setTimeout = origSetTimeout;
+  p.context.clearTimeout = origClearTimeout;
   p.context.__agyPowertools.dispose();
 });

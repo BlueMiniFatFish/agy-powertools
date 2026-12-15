@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.3"><img src="https://img.shields.io/badge/Upstream-v2.20.3-64748b" height="20" alt="Upstream v2.20.3" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.7"><img src="https://img.shields.io/badge/Upstream-v2.20.7-64748b" height="20" alt="Upstream v2.20.7" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.40%2B-0f172a" height="20" alt="Antigravity 2.33-2.40+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,11 +376,11 @@ sh ./install.sh
 
 ## 更新日志
 
-### v1.3.0（同步集成上游 v2.19.5 - v2.20.3）
-- **全面适配 Antigravity 2.39.0 - 2.40.0 并集成上游 `v2.19.5` - `v2.20.3`**：
-  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.3` 全部更新并移植 2.40.0 HTTP 本地主窗口与源码拉取兼容补丁（#591）：恢复 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口兼容，同时兼容 2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取；新增原生系统右键菜单汉化、13 种界面语言（含泰语）与 16 币种汇率、独立「翻译 Antigravity 原生界面」开关、本地 Claude Code CLI 子智能体与原生自动唤醒、输入框 Git 分支栏、离线 Office 与本地 HTML 预览、多主题自定义样式与 WebDAV 非敏感配置同步，以及 macOS 唤醒钩子与更新锁恢复修复。
-- **Codex 定制能力全面接入 2.39.0 作用域与动图增强**：
-  - 将 Codex 进度钩子、文本过渡抑制、图片无压缩直传与注释胶囊全部接入 2.39.0 作用域钩子桥接；解除 3 MiB 图片压缩限制并保留 GIF 动图原画质传输；适配 Antigravity 2.38+ `.shimmer-text-track` 流光结构修复进度文字漂移，并参照本机 Codex 桌面端抬升流光基准亮度（68% 主色底至 100% 主色高光）、收窄 48px 底部渐隐带至 24px 及追加最新轮次底部留白，解决长任务状态行贴近输入框且偏暗的问题。
+### v1.3.0（同步集成上游 v2.19.5 - v2.20.7）
+- **全面适配 Antigravity 2.39.0 - 2.41.x 并集成上游 `v2.19.5` - `v2.20.7`**：
+  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.7` 全部更新：支持 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口、2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取（#591），以及 2.41.0 / 2.41.1 悬浮提示与侧栏对话入口适配和兼容失败停循环保护（#648、#653、#661）；同时包含单波浪号误删线修复（#618）、空闲缓存降写（#617）、原生系统右键菜单汉化、13 种界面语言（含泰语）与 16 币种汇率、独立「翻译 Antigravity 原生界面」开关、本地 Claude Code CLI 子智能体与原生自动唤醒、输入框 Git 分支栏、离线 Office 与本地 HTML 预览、多主题自定义样式与 WebDAV 非敏感配置同步。
+- **Codex 定制能力同步最新 Codex 桌面端（26.1212）并接入新作用域**：
+  - 将 Codex 进度钩子、文本过渡抑制、图片无压缩直传与注释胶囊全部接入 2.39+ 作用域钩子桥接；解除 3 MiB 图片压缩限制并保留 GIF 动图原画质传输；适配 Antigravity 2.38+ `.shimmer-text-track` 流光结构修复漂移，并对齐本机 Codex 桌面端工作流光亮度（68% 主色底至 100% 主色高光）与底部留白缓冲（24px 渐隐带 + 最新轮次底部留白）；同步支持新版 Codex `config.toml` 新增的独立正文字体 `fonts.content`、`accentSource`（`chatgpt` / `custom`）字段及侧栏/胶囊超椭圆圆角（`corner-shape: superellipse(1.5)`）。
 
 ### v1.2.0（同步集成上游 v2.16.4 - v2.19.4）
 - **全量同步上游 `v2.16.4` - `v2.19.4` 核心能力与修复**：
@@ -491,7 +491,47 @@ sh ./install.sh
 </details>
 
 <details>
-<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.3）</strong></summary>
+<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.7）</strong></summary>
+
+### v2.20.7
+
+**问题修复**
+- **native** 适配 Antigravity 2.41.0 与 2.41.1，修复升级后悬浮提示与侧栏对话列表入口失效、插件界面无法加载的问题 (#648, #660, PR #651, PR #653)
+- **stability** 遇到版本不兼容时停止后台反复重装界面脚本，避免插件界面无法加载后导致客户端内存持续上涨甚至崩溃 (#661, PR #662)
+- **perf** 输入框流光边框在面板收起、滚动移出视野或窗口失焦时暂停渲染，并按设定的动画帧率限频以降低 GPU 占用 (#625)
+
+### v2.20.6
+
+**新功能**
+- **update** 支持在 `~/.gemini` 为 Git 仓库的 dotfiles 环境中通过环境变量允许更新插件 (#607, #616)
+
+**问题修复**
+- **ui** 修复回复中出现两个单波浪号（如数值范围）时中间文字被误渲染为删除线的问题，保留标准双波浪号删除线 (#618)
+- **perf** 减少后台空闲状态下用量缓存与额度采样文件的重复全量写入 (#617)
+- **composer** 本地复制粘贴文本、代码或日志等非媒体文件时，对齐原生拖放直接转为路径引用 (#597)
+- **translation** 隔离思维过程翻译的待译文本并拦截异常输出，避免模型误将内容当作指令执行或污染缓存 (#604, #610)
+- **subagents** 支持为 GPT-6.3 Astra 选择 persistent 思考级别并识别轻量推理自动挡位 (#605, #613)
+- **i18n** 修复自定义词典（`custom-i18n.json`）在首页欢迎语和快捷建议上不生效的问题 (#614)
+- **windows** 修复 Windows 用户名包含中文或括号时进程检测失败的问题 (#606, #615)
+- **privacy** 补充对请求头认证信息与访问密钥的脱敏处理 (#570, #571)
+
+### v2.20.5
+
+**问题修复**
+- **accounts** 修复账号清单读取失败时原有账号和备注可能被覆盖的问题 (#581, #600)
+- **native** 修复窗口长时间运行后插件反复断开重连的问题 (#572)
+- **macOS / Linux** 修复 macOS 和 Linux 从旧版升级后后台唤醒失败或意外弹窗的问题 (#584)
+- **update** 关闭自动检查后不再启动排队的自动安装，多窗口同步更新设置，减少误报安装失败 (#582)
+- **composer** 编辑历史消息时保留修改后的文件引用和换行，重发失败不再覆盖输入框草稿 (#579)
+- **progress** 并行工具仍在运行时不再从进度中消失，新一轮不再显示上一轮的错误和任务 (#576)
+- **usage** 补齐新版 Orca 的会话统计，修正历史模型名称和用量明细刷新 (#583, #598, #599)
+- **translation** 清空翻译缓存后，先前发出的请求不再写回旧译文 (#578)
+- **ui** 修复底栏数字跳动和侧栏流光未跟随主题色的问题，统一统计弹窗与原生菜单的字号 (#569, #596, #601)
+
+### v2.20.4
+
+**问题修复**
+- **native** 适配 Antigravity 2.40.0，修复升级后插件界面不出现、一直卡在「等待 Antigravity 窗口」的问题（#573，PR #591）
 
 ### v2.20.3
 
@@ -544,6 +584,8 @@ sh ./install.sh
 - **ui** 对齐意图预测 `[Tab]` 标签与刷新图标基线（PR #451），统一会话统计浮窗「实际模型」行字号，并改进含 Markdown 回复时的上下文匹配（#458）
 - **sidecar** 状态日志补齐时间戳（#453）；停用插件时不再自动改写启动器，并为自动切号补充官方 FAQ 风险说明（#444）
 - **ssh** 远端免密认证失败时延长重试间隔至 5 分钟并给出更明确的密钥配置提示（#463）
+
+</details>
 
 <details>
 <summary>查看 v2.20.0 测试版记录（v2.20.0-beta.1 - v2.20.0-beta.23）</summary>

@@ -12,7 +12,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {collectPackage,writePackage,encodePackage,decodePackage,validatePackage,sha256,releaseName} from '../lib/package.mjs';
-import {installationPaths,maintenancePaths,installPlugin,uninstallPlugin,atomicJson,assertOwnedPath,recoverInterruptedInstall,removeTreeEntries} from '../lib/lifecycle.mjs';
+import {installationPaths,maintenancePaths,installPlugin,uninstallPlugin,updateInstalledComponentSettings,atomicJson,assertOwnedPath,recoverInterruptedInstall,removeTreeEntries,repairInstalledWakeupHook} from '../lib/lifecycle.mjs';
 import {runUpdateJob,runUpdateWorkerCli,updateStatus,updateState,startUpdate} from '../lib/update-manager.mjs';
 import {serveRuntime,stopRuntimes,waitForRuntime,runtimeRecords} from '../lib/runtime-control.mjs';
 import { createSettingsStore } from '../lib/settings.mjs';
@@ -36,7 +36,19 @@ function variant(version){const copy=structuredClone(original);copy.version=vers
   const bytes=Buffer.from(text);file.data=bytes.toString('base64');file.sha256=sha256(bytes);
 }return validatePackage(copy);}
 const older=variant('2.11.0'),newer=variant('2.14.0');
-function sandbox(prefix = 'agy-lifecycle-'){const root=mkdtempSync(join(tmpdir(),prefix)),home=join(root,'home'),paths=installationPaths(home);mkdirSync(join(paths.root,'config'),{recursive:true});atomicJson(paths.config,{plugins:{other:{enabled:true}},userSettings:{language:'zh-CN'},sidecars:{'other/tool':{keep:true}}});return{root,home,paths,clean:()=>removeTreeEntries(root)};}
+// Canonicalize the sandbox root: macOS tmpdir (/var -> /private/var) is a symlink, and the
+// source-self-copy guard compares realpathSync(source) with the raw install destination.
+function sandbox(prefix = 'agy-lifecycle-'){const root=realpathSync(mkdtempSync(join(tmpdir(),prefix))),home=join(root,'home'),paths=installationPaths(home);mkdirSync(join(paths.root,'config'),{recursive:true});atomicJson(paths.config,{plugins:{other:{enabled:true}},userSettings:{language:'zh-CN'},sidecars:{'other/tool':{keep:true}}});return{root,home,paths,clean:()=>removeTreeEntries(root)};}
+function writeGitMarker(path, kind) {
+  mkdirSync(dirname(path), { recursive: true });
+  if (kind === 'gitfile') { writeFileSync(path, 'gitdir: ../dotfiles/.git/modules/gemini\n'); return; }
+  mkdirSync(path, { recursive: true });
+  mkdirSync(join(path, 'objects'));
+  mkdirSync(join(path, 'refs'));
+  writeFileSync(join(path, 'HEAD'), 'ref: refs/heads/main\n');
+  writeFileSync(join(path, 'config'), '[core]\n\trepositoryformatversion = 0\n');
+}
+const gitMarkerBytes = (path, kind) => readFileSync(kind === 'gitfile' ? path : join(path, 'HEAD'));
 
 test('update verification preserves the compatibility error in state and worker stderr', async t => {
   const s = sandbox();
@@ -73,8 +85,11 @@ test('update verification preserves the compatibility error in state and worker 
   const state = JSON.parse(readFileSync(join(s.paths.data, 'update-state.json'), 'utf8'));
   assert.equal(state.status, 'rolled-back');
   assert.equal(state.error, `新版本未能正常启动: ${compatibilityError}`);
-  assert.equal(error.mock.callCount(), 1);
-  assert.ok(error.mock.calls[0].arguments[0].includes(state.error));
+  const workerErrors = error.mock.calls
+    .map(call => String(call.arguments[0] ?? ''))
+    .filter(message => !/^\(node:\d+\)\s+[A-Za-z]*Warning:/.test(message));
+  assert.equal(workerErrors.length, 1, `unexpected console.error calls: ${JSON.stringify(workerErrors)}`);
+  assert.ok(workerErrors[0].includes(state.error));
   assert.equal(JSON.parse(readFileSync(join(s.paths.installed, 'plugin.json'), 'utf8')).version, older.version);
   assert.equal(existsSync(join(s.paths.data, 'install-recovery.json')), false);
 });
@@ -138,6 +153,91 @@ test('Issue #554: a macOS hook run by the Electron helper sets ELECTRON_RUN_AS_N
   const config = JSON.parse(readFileSync(join(s.paths.installed, 'hooks.json'), 'utf8'));
   const { command } = config['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0];
   assert.ok(command.startsWith(`ELECTRON_RUN_AS_NODE=1 '${execPath}' `), command);
+});
+
+test('reinstalling over a legacy unprefixed Electron wakeup hook re-patches hooks.json and preserves custom wrappers', async t => {
+  const s = sandbox();
+  t.after(s.clean);
+  const source = join(s.root, 'legacy-installed');
+  writePackage(original, source);
+
+  const staleHooksPath = join(source, 'hooks.json');
+  const staleConfig = JSON.parse(readFileSync(staleHooksPath, 'utf8'));
+  staleConfig['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command =
+    "'/opt/antigravity/antigravity' '/tmp/stale/scripts/external-worker-hook.mjs'";
+  writeFileSync(staleHooksPath, JSON.stringify(staleConfig, null, 2) + '\n');
+
+  await installPlugin({ source, home: s.home, stop, platform: 'linux', execPath: '/opt/antigravity/antigravity' });
+  const repairedBytes = readFileSync(join(s.paths.installed, 'hooks.json'));
+  const repairedConfig = JSON.parse(repairedBytes.toString('utf8'));
+  const scriptPath = join(s.paths.installed, 'scripts', 'external-worker-hook.mjs');
+  assert.equal(
+    repairedConfig['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command,
+    `ELECTRON_RUN_AS_NODE=1 '/opt/antigravity/antigravity' '${scriptPath}'`
+  );
+  const receipt = JSON.parse(readFileSync(join(s.paths.installed, '.agy-install.json'), 'utf8'));
+  assert.equal(receipt.files.find(file => file.path === 'hooks.json').sha256, sha256(repairedBytes));
+
+  // Explicit non-managed wrapper commands should not be overwritten on reinstall.
+  const wrapper = "'/usr/local/bin/custom-wrapper' '/tmp/stale/scripts/external-worker-hook.mjs'";
+  staleConfig['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command = wrapper;
+  writeFileSync(staleHooksPath, JSON.stringify(staleConfig, null, 2) + '\n');
+  await installPlugin({ source, home: s.home, stop, platform: 'linux', execPath: '/usr/bin/node' });
+  const customConfig = JSON.parse(readFileSync(join(s.paths.installed, 'hooks.json'), 'utf8'));
+  assert.equal(customConfig['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command, wrapper);
+});
+
+test('repairInstalledWakeupHook heals unprefixed Electron commands from legacy updaters and stays idempotent', async t => {
+  for (const [platform, exe] of [
+    ['linux', '/opt/antigravity/antigravity'],
+    ['darwin', "/Applications/Antigravity.app/Contents/Frameworks/Antigravity's Helper.app/Contents/MacOS/Antigravity Helper"]
+  ]) {
+    await t.test(platform, async t => {
+      const s = sandbox();
+      t.after(s.clean);
+      await installPlugin({ bundle: original, home: s.home, stop, platform, execPath: '/usr/bin/node' });
+
+      const hooksPath = join(s.paths.installed, 'hooks.json');
+      const scriptPath = join(s.paths.installed, 'scripts', 'external-worker-hook.mjs');
+      const quotedExe = `'${exe.replaceAll("'", "'\\''")}'`;
+      const quotedScript = `'${scriptPath.replaceAll("'", "'\\''")}'`;
+      const cfg = JSON.parse(readFileSync(hooksPath, 'utf8'));
+      cfg['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command = `${quotedExe} ${quotedScript}`;
+      writeFileSync(hooksPath, JSON.stringify(cfg, null, 2) + '\n');
+
+      const repair = () => repairInstalledWakeupHook({ home: s.home, installDir: s.paths.installed, platform });
+      const receiptPath = join(s.paths.installed, '.agy-install.json');
+      const legacyReceipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      const originalBytes = readFileSync(hooksPath);
+      assert.equal(repair().reason, 'modified');
+      assert.deepEqual(readFileSync(hooksPath), originalBytes);
+      legacyReceipt.files.find(file => file.path === 'hooks.json').sha256 = sha256(originalBytes);
+      atomicJson(receiptPath, legacyReceipt);
+      const first = repair();
+      assert.equal(first.repaired, true);
+      assert.equal(first.command, `ELECTRON_RUN_AS_NODE=1 ${quotedExe} ${quotedScript}`);
+
+      const repairedBytes = readFileSync(hooksPath);
+      const repairedCfg = JSON.parse(repairedBytes.toString('utf8'));
+      assert.equal(repairedCfg['agy-powertools/external-wakeup'].PreToolUse[0].hooks[0].command, first.command);
+      const receipt = JSON.parse(readFileSync(join(s.paths.installed, '.agy-install.json'), 'utf8'));
+      assert.equal(receipt.files.find(file => file.path === 'hooks.json').sha256, sha256(repairedBytes));
+
+      const second = repair();
+      assert.equal(second.repaired, false);
+      assert.equal(second.reason, 'already-valid');
+    });
+  }
+
+  // Healthy node commands and git checkouts must be left untouched.
+  const s = sandbox();
+  t.after(s.clean);
+  await installPlugin({ bundle: original, home: s.home, stop, platform: 'linux', execPath: '/usr/bin/node' });
+  const healthy = repairInstalledWakeupHook({ home: s.home, installDir: s.paths.installed, platform: 'linux' });
+  assert.equal(healthy.repaired, false);
+  assert.equal(healthy.reason, 'already-valid');
+  assert.equal(repairInstalledWakeupHook({ installDir: resolve('.'), platform: 'linux' }).reason, 'source-destination');
+  assert.equal(repairInstalledWakeupHook({ installDir: s.paths.installed, platform: 'win32' }).reason, 'non-posix');
 });
 
 test('install replaces obsolete files, preserves settings and other plugins, and records a usable backup',async()=>{
@@ -238,6 +338,126 @@ test('install still protects ancestor Git repositories and worktrees', async t =
       assert.equal(existsSync(s.paths.installed), false);
     });
   }
+});
+
+test('Issue #607: a Git-based ~/.gemini works only with AGY_UPDATE_ALLOW_GIT_HOME=1 across install, update, settings and uninstall', async t => {
+  for (const kind of ['directory', 'gitfile']) {
+    await t.test(kind, async t => {
+      const s = sandbox();
+      t.after(s.clean);
+      const rootGit = join(s.paths.root, '.git');
+      writeGitMarker(rootGit, kind);
+      const markerBytes = gitMarkerBytes(rootGit, kind);
+      const configBefore = readFileSync(s.paths.config);
+
+      // The true default (process.env without the opt-in) still refuses the dotfiles root.
+      const hadAllow = Object.hasOwn(process.env, 'AGY_UPDATE_ALLOW_GIT_HOME');
+      const savedAllow = process.env.AGY_UPDATE_ALLOW_GIT_HOME;
+      delete process.env.AGY_UPDATE_ALLOW_GIT_HOME;
+      try {
+        await assert.rejects(installPlugin({ bundle: original, home: s.home, stop }), /源码仓库/);
+      } finally {
+        if (hadAllow) process.env.AGY_UPDATE_ALLOW_GIT_HOME = savedAllow;
+      }
+      for (const env of [{}, { AGY_UPDATE_ALLOW_GIT_HOME: '0' }, { AGY_UPDATE_ALLOW_GIT_HOME: 'true' }]) {
+        await assert.rejects(installPlugin({ bundle: original, home: s.home, stop, env }), /源码仓库/);
+        await assert.rejects(uninstallPlugin({ home: s.home, stop, env }), /源码仓库/);
+      }
+      assert.deepEqual(readFileSync(s.paths.config), configBefore);
+      assert.equal(existsSync(s.paths.installed), false);
+
+      const allow = { AGY_UPDATE_ALLOW_GIT_HOME: '1' };
+      await installPlugin({ bundle: older, home: s.home, stop, env: allow });
+      assert.equal(JSON.parse(readFileSync(join(s.paths.installed, 'plugin.json'), 'utf8')).version, older.version);
+      assert.deepEqual(gitMarkerBytes(rootGit, kind), markerBytes);
+
+      const bytes = encodePackage(newer);
+      const job = join(s.paths.data, 'jobs', `git-root-${kind}`);
+      mkdirSync(job, { recursive: true });
+      const plan = {
+        format: 1, home: s.home, version: newer.version, job,
+        asset: { name: releaseName(newer.version), url: `https://github.com/test/project/releases/download/v${newer.version}/package.bundle.gz`, sha256: sha256(bytes) }
+      };
+      await runUpdateJob(plan, {
+        fetcher: async () => new Response(bytes),
+        env: allow,
+        verify: async ({ paths, version }) => assert.equal(JSON.parse(readFileSync(join(paths.installed, 'plugin.json'))).version, version)
+      });
+      assert.equal((await updateStatus(s.home)).status, 'completed');
+      assert.deepEqual(gitMarkerBytes(rootGit, kind), markerBytes);
+
+      const settings = createSettingsStore(s.paths.data);
+      const receiptPath = join(s.paths.installed, '.agy-install.json');
+      const componentPaths = { home: s.home, pluginDir: s.paths.installed, dataDir: s.paths.data };
+      await updateInstalledComponentSettings(componentPaths, settings,
+        () => settings.set({ externalSubagents: true, responseBranch: false }), { env: allow });
+      assert.equal(existsSync(join(s.paths.installed, 'mcp_config.json')), true);
+      assert.ok(JSON.parse(readFileSync(receiptPath, 'utf8')).files.some(file => file.path === 'mcp_config.json'));
+
+      // Without the opt-in the same call keeps its non-destructive early return.
+      await updateInstalledComponentSettings(componentPaths, settings,
+        () => settings.set({ externalSubagents: false, responseBranch: false }), { env: {} });
+      assert.equal(existsSync(join(s.paths.installed, 'mcp_config.json')), true);
+      assert.ok(JSON.parse(readFileSync(receiptPath, 'utf8')).files.some(file => file.path === 'mcp_config.json'));
+
+      const removed = await uninstallPlugin({ home: s.home, stop, env: allow });
+      assert.equal(removed.removed, true);
+      assert.equal(existsSync(s.paths.installed), false);
+      assert.equal(JSON.parse(readFileSync(s.paths.config, 'utf8')).plugins?.['agy-powertools'], undefined);
+      assert.deepEqual(gitMarkerBytes(rootGit, kind), markerBytes);
+    });
+  }
+});
+
+test('Issue #607: the opt-in never covers .git inside the install, intermediate directories, home, or a source self-copy', async t => {
+  const allow = { AGY_UPDATE_ALLOW_GIT_HOME: '1' };
+  for (const kind of ['directory', 'gitfile']) {
+    await t.test(`install directory .git ${kind}`, async t => {
+      const s = sandbox();
+      t.after(s.clean);
+      writeGitMarker(join(s.paths.root, '.git'), 'directory');
+      await installPlugin({ bundle: older, home: s.home, stop, env: allow });
+      const configBefore = readFileSync(s.paths.config);
+      writeGitMarker(join(s.paths.installed, '.git'), kind);
+      await assert.rejects(installPlugin({ bundle: newer, home: s.home, stop, env: allow }), /源码仓库/);
+      assert.deepEqual(readFileSync(s.paths.config), configBefore);
+      assert.equal(JSON.parse(readFileSync(join(s.paths.installed, 'plugin.json'), 'utf8')).version, older.version);
+    });
+  }
+  for (const [label, marker] of [['config directory', join('config', '.git')], ['plugins directory', join('config', 'plugins', '.git')]]) {
+    for (const kind of ['directory', 'gitfile']) {
+      await t.test(`${label} .git ${kind}`, async t => {
+        const s = sandbox();
+        t.after(s.clean);
+        writeGitMarker(join(s.paths.root, marker), kind);
+        const configBefore = readFileSync(s.paths.config);
+        await assert.rejects(installPlugin({ bundle: original, home: s.home, stop, env: allow }), /源码仓库/);
+        assert.deepEqual(readFileSync(s.paths.config), configBefore);
+        assert.equal(existsSync(s.paths.installed), false);
+      });
+    }
+  }
+  for (const kind of ['directory', 'gitfile']) {
+    await t.test(`home .git ${kind} above paths.root`, async t => {
+      const s = sandbox();
+      t.after(s.clean);
+      writeGitMarker(join(s.home, '.git'), kind);
+      const configBefore = readFileSync(s.paths.config);
+      await assert.rejects(installPlugin({ bundle: original, home: s.home, stop, env: allow }), /源码仓库/);
+      assert.deepEqual(readFileSync(s.paths.config), configBefore);
+      assert.equal(existsSync(s.paths.installed), false);
+    });
+  }
+  await t.test('source checkout installed on itself', async t => {
+    const s = sandbox();
+    t.after(s.clean);
+    writeGitMarker(join(s.paths.root, '.git'), 'directory');
+    await installPlugin({ bundle: older, home: s.home, stop, env: allow });
+    const configBefore = readFileSync(s.paths.config);
+    await assert.rejects(installPlugin({ bundle: newer, source: realpathSync(s.paths.installed), home: s.home, stop, env: allow }), /源码仓库/);
+    assert.deepEqual(readFileSync(s.paths.config), configBefore);
+    assert.equal(JSON.parse(readFileSync(join(s.paths.installed, 'plugin.json'), 'utf8')).version, older.version);
+  });
 });
 
 test('update startup failure rolls back and reports rollback instead of success',async()=>{

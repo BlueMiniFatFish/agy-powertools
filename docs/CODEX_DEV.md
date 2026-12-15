@@ -7,7 +7,7 @@
 ## 1. 仓库与分支约定及同步流程
 
 - `upstream`：`https://github.com/WhiteBr1ck/agy-powertools.git`（上游原仓库）
-- `origin`：`https://github.com/BlueMiniFatFish/agy-powertools.git`（自有定制版对外发布仓库，当前版本 `v1.3.0`，集成上游 `v2.20.3`）
+- `origin`：`https://github.com/BlueMiniFatFish/agy-powertools.git`（自有定制版对外发布仓库，当前版本 `v1.3.0`，集成上游 `v2.20.7`）
 - `main` / `feat/codex-style`：默认主分支与开发分支均同步包含 Codex 定制版改动，`project.json` 已切换至 `origin` 发布源
 
 ```bash
@@ -57,11 +57,11 @@ npm run install:local
 ### 3.2 Codex 对话排版与静默适配（`codexStyle`）
 
 - **默认启用（`codexStyle: true`）**：在 `lib/native-ui.js` 单 `<style>` 节点（`densityStyle`）中注入 `html[data-agy-codex-style]` 层叠规则，紧随 `html[data-agy-compact]` 之后生效；对齐 Codex 桌面端源码的 `48rem` 对话列宽、左右边线、1.625 正文行高、标题/列表/引用尺度、无框横线表格、半透明行内代码方牌、虚线下划线链接及无边框用户气泡，同时保留 `--conversation-nav-reserve` 与 `--overview-panel-reserve`。
-- **内置预设与静默适配**：以实测 Codex 当前参数为内置默认预设（`#181818` / `#FFFFFF` 画布、ChatGPT 蓝 `#3A83F7` 强调色、无边框 `#173E76` / `#E8F3FE` 用户气泡、`#63A8F8` / `#1F4E94` 文件链接、`14px` 正文字号与 `12px` 代码字号），零配置即开即用；若检测到本机存在 `~/.codex` / `$CODEX_HOME` 桌面外观配置则静默对齐，未检测到时无感知回退内置默认。
+- **内置预设与静默适配**：以实测 Codex 当前参数为内置默认预设（`#181818` / `#FFFFFF` 画布、ChatGPT 蓝 `#3A83F7` 强调色、无边框 `#173E76` / `#E8F3FE` 用户气泡、`#63A8F8` / `#1F4E94` 文件链接、`14px` 正文字号与 `12px` 代码字号），零配置即开即用；若检测到本机存在 `~/.codex` / `$CODEX_HOME` 桌面外观配置则静默对齐（已兼容 Codex 26.1212 新增的 `accentSource` 字段、`fonts.content` 独立对话阅读字体及 `*Face.family` 回退，以及 Electron 下渐进式 `@supports (corner-shape:superellipse(1.5))` 超椭圆圆角），未检测到时无感知回退内置默认。
 - **主题色与无边框气泡协同**：`codexStyle` 开启时默认同步启用 Codex 画布、文字、强调色与无边框气泡（`data-agy-codex-theme`）；搭配 `:not([data-agy-user-bubble])` 避让条件，用户主动开启「用户消息气泡着色」（`userBubbleTint: true`）时即覆盖气泡色并保留 Codex 画布，关闭 `codexStyle` 后全部立即回退。
 - **DOM 属性与 CSS 变量契约**：
-  - `<html>` 属性：`data-agy-codex-style`、`data-agy-codex-progress`、`data-agy-codex-composer-media`、`data-agy-codex-theme`、`data-agy-codex-local`、`data-agy-codex-font-size`、`data-agy-codex-code-font-size`、`data-agy-codex-font-sans`、`data-agy-codex-font-mono`
-  - CSS 变量：`--agy-codex-max-width`、`--agy-codex-font-smoothing`、`--agy-codex-line-height`、`--agy-codex-block-gap`、可选 `--agy-codex-font-size` / `--agy-codex-code-font-size`，以及 `light` / `dark` 双模式色板、气泡和字体变量。
+  - `<html>` 属性：`data-agy-codex-style`、`data-agy-codex-progress`、`data-agy-codex-composer-media`、`data-agy-codex-theme`、`data-agy-codex-local`、`data-agy-codex-font-size`、`data-agy-codex-code-font-size`、`data-agy-codex-font-sans`、`data-agy-codex-font-content`、`data-agy-codex-font-mono`
+  - CSS 变量：`--agy-codex-max-width`、`--agy-codex-font-smoothing`、`--agy-codex-line-height`、`--agy-codex-block-gap`、可选 `--agy-codex-font-size` / `--agy-codex-code-font-size`，以及 `light` / `dark` 双模式色板、气泡和字体变量（含 `--agy-codex-*-font-content`）。
 
 ### 3.3 Codex 工作进度流统一（随 `codexStyle` 生效）
 

@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,49 @@ sh ./install.sh
 
 ## 変更履歴
 
+### v2.20.7
+
+**不具合修正**
+- **native** Antigravity 2.41.0 および 2.41.1 に対応し、アップデート後にツールチップやサイドバー会話一覧の連携が切れてプラグイン画面が読み込まれない不具合を修正 (#648, #660, PR #651, PR #653)
+- **stability** 互換性エラー発生後に画面スクリプトの再注入を繰り返さないようにし、読み込み失敗時のメモリ増加やクラッシュを防止 (#661, PR #662)
+- **perf** 入力欄の光る枠を折りたたみ時、画面外スクロール時、非フォーカス時に一時停止し、設定したフレームレート上限に従って GPU 負荷を低減 (#625)
+
+### v2.20.6
+
+**新機能**
+- **update** `~/.gemini` が dotfiles の Git リポジトリの場合でも、環境変数でプラグイン更新を許可できるようになりました (#607, #616)
+
+**不具合修正**
+- **ui** 数値範囲などの単一チルダで囲まれた文字が誤って取り消し線になる問題を修正し、通常の二重チルダ取り消し線を維持しました (#618)
+- **perf** アイドル中に使用量キャッシュやクォータ記録ファイルが繰り返し全量書き換えされる問題を抑えました (#617)
+- **composer** ローカルのテキスト、コード、ログファイルを貼り付けた際も標準のドラッグ＆ドロップと同様にパス参照へ変換するようにしました (#597)
+- **translation** 思考プロセス翻訳の原文を隔離して異常出力を除外し、指示誤認やキャッシュ汚染を防ぎました (#604, #610)
+- **subagents** GPT-6.3 Astra で persistent 思考レベルを選択できるようにし、軽量推論の自動判定にも対応しました (#605, #613)
+- **i18n** カスタム辞書（`custom-i18n.json`）がホーム画面のあいさつ文と候補に反映されない問題を修正しました (#614)
+- **windows** Windows のユーザー名に日本語や括弧が含まれる場合にプロセス検出が失敗する問題を修正しました (#606, #615)
+- **privacy** Basic 認証ヘッダーとシークレットアクセスキーのマスク処理を追加しました (#570, #571)
+
+### v2.20.5
+
+**不具合修正**
+- **accounts** アカウント一覧の読み込みに失敗しても、保存済みのアカウントやメモを上書きしません (#581, #600)
+- **native** ウィンドウを長時間開いたままにすると再接続を繰り返す問題を修正しました (#572)
+- **macOS / Linux** macOS と Linux で旧版からの更新後にバックグラウンド起動に失敗したり、意図せずウィンドウが開いたりする問題を修正しました (#584)
+- **update** 自動確認をオフにすると待機中の自動インストールを取り消します。ウィンドウ間で設定を同期し、失敗の誤表示を減らしました (#582)
+- **composer** 過去のメッセージを編集した際に変更後のファイル参照と改行を保ち、再送に失敗しても下書きを上書きしません (#579)
+- **progress** 並行実行中のツールを表示し続け、前のターンのエラーとタスクを次のターンに残しません (#576)
+- **usage** 新版 Orca のセッションを集計し、過去のモデル名と使用量の詳細表示を修正しました (#583, #598, #599)
+- **translation** キャッシュの消去後に処理中の翻訳結果が再保存される問題を修正しました (#578)
+- **ui** 下部の数値の位置を安定させ、サイドバーにテーマ色を反映し、統計の文字サイズを標準メニューに合わせました (#569, #596, #601)
+
+<details>
+<summary>v2.20.4 / v2.20.0</summary>
+
+### v2.20.4
+
+**不具合修正**
+- **native** Antigravity 2.40.0 に対応し、更新後にプラグインの画面が表示されず、Antigravity ウィンドウの待機中のまま止まる問題を修正しました（#573，PR #591）
+
 ### v2.20.3
 
 **不具合修正**
@@ -369,6 +412,8 @@ sh ./install.sh
 - **ui** 予測 `[Tab]` バッジと更新アイコンの配置を整え（PR #451）、実モデル行のフォントサイズを統一、Markdown を含む応答の文脈照合を改善（#458）
 - **sidecar** ステータスログにタイムスタンプを追加（#453）；無効時はランチャー修復を行わず、自動切替に公式 FAQ の注意書きを追加（#444）
 - **ssh** SSH 認証失敗時の再試行間隔を 5 分に延長し、鍵設定の案内を明確化（#463）
+
+</details>
 
 <details>
 <summary>v2.20.0 ベータ版の履歴（v2.20.0-beta.1 - v2.20.0-beta.23）</summary>

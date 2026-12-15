@@ -44,11 +44,13 @@ test('parseCodexDesktopToml parses bare/quoted desktop headers, ignores auth/plu
     surface = "#11161C" # comment after quoted hex
     ink = "#f8fafc"
     accent = "#123;color:red"
+    accentSource = "chatgpt"
     contrast = 75
     opaqueWindows = true
 
     ["desktop"."appearanceDarkChromeTheme".fonts]
     ui = "Inter; } body {"
+    content = "PingFang SC"
     code = '"JetBrains Mono", monospace'
 
     ["desktop".appearanceDarkChromeTheme.semanticColors]
@@ -59,12 +61,16 @@ test('parseCodexDesktopToml parses bare/quoted desktop headers, ignores auth/plu
     surface = "#FAF8F5"
     ink = "#111827"
     accent = "#10b981"
+    accentSource = "custom"
     contrast = 50
     opaqueWindows = false
 
     [desktop.appearanceLightChromeTheme.fonts]
     ui = "SF Pro Text"
     code = "Fira Code"
+
+    [desktop.appearanceLightChromeTheme.fonts.contentFace]
+    family = "Noto Sans SC"
   `;
 
   const parsed = parseCodexDesktopToml(toml);
@@ -77,9 +83,11 @@ test('parseCodexDesktopToml parses bare/quoted desktop headers, ignores auth/plu
   assert.equal(parsed.appearanceDarkChromeTheme.surface, '#11161C');
   assert.equal(parsed.appearanceDarkChromeTheme.ink, '#F8FAFC');
   assert.equal(parsed.appearanceDarkChromeTheme.accent, undefined);
+  assert.equal(parsed.appearanceDarkChromeTheme.accentSource, 'chatgpt');
   assert.equal(parsed.appearanceDarkChromeTheme.contrast, 75);
   assert.equal(parsed.appearanceDarkChromeTheme.opaqueWindows, true);
   assert.equal(parsed.appearanceDarkChromeTheme.fonts.ui, 'Inter body');
+  assert.equal(parsed.appearanceDarkChromeTheme.fonts.content, 'PingFang SC');
   assert.equal(parsed.appearanceDarkChromeTheme.fonts.code, 'JetBrains Mono, monospace');
   assert.equal(parsed.appearanceDarkChromeTheme.semanticColors.diffAdded, '#40C977');
   assert.equal(parsed.appearanceDarkChromeTheme.semanticColors.bad, undefined);
@@ -87,9 +95,11 @@ test('parseCodexDesktopToml parses bare/quoted desktop headers, ignores auth/plu
   assert.equal(parsed.appearanceLightChromeTheme.surface, '#FAF8F5');
   assert.equal(parsed.appearanceLightChromeTheme.ink, '#111827');
   assert.equal(parsed.appearanceLightChromeTheme.accent, '#10B981');
+  assert.equal(parsed.appearanceLightChromeTheme.accentSource, 'custom');
   assert.equal(parsed.appearanceLightChromeTheme.contrast, 50);
   assert.equal(parsed.appearanceLightChromeTheme.opaqueWindows, false);
   assert.equal(parsed.appearanceLightChromeTheme.fonts.ui, 'SF Pro Text');
+  assert.equal(parsed.appearanceLightChromeTheme.fonts.content, 'Noto Sans SC');
   assert.equal(parsed.appearanceLightChromeTheme.fonts.code, 'Fira Code');
 
   const noAppearance = parseCodexDesktopToml('[auth]\ntoken = "secret"\n[desktop]\nfollowUpQueueMode = "steer"\n');
@@ -231,7 +241,20 @@ test('deriveCodexPalette preserves preset tuned values on exact match and adapts
   assert.equal(matchedDark.userBubbleFg, '#F6FAFE');
   assert.equal(matchedDark.tableHeadBorderAlpha, 16);
   assert.equal(matchedDark.opaqueWindows, true);
-  assert.deepEqual(matchedDark.fonts, { ui: 'Inter', code: 'JetBrains Mono' });
+  assert.equal(matchedDark.accentSource, 'chatgpt');
+  assert.deepEqual(matchedDark.fonts, { ui: 'Inter', content: '', code: 'JetBrains Mono' });
+
+  const chatgptCustomColorDark = deriveCodexPalette({
+    surface: '#181818',
+    ink: '#FFFFFF',
+    accent: '#8B5CF6',
+    accentSource: 'chatgpt',
+    contrast: 60,
+    fonts: { ui: 'Inter', content: 'PingFang SC; }', code: '' }
+  }, true, preset.dark);
+  assert.equal(chatgptCustomColorDark.accent, '#8B5CF6');
+  assert.equal(chatgptCustomColorDark.accentSource, 'chatgpt');
+  assert.equal(chatgptCustomColorDark.fonts.content, 'PingFang SC');
 
   const legacyBlueDark = deriveCodexPalette({
     surface: '#181818',
@@ -286,6 +309,7 @@ test('deriveCodexPalette preserves preset tuned values on exact match and adapts
   }, true, preset.dark);
   assert.equal(customDark.surface, '#11161C');
   assert.equal(customDark.accent, '#10B981');
+  assert.equal(customDark.accentSource, 'custom');
   assert.equal(customDark.contrast, 75);
   assert.notEqual(customDark.inlineCodeBg, preset.dark.inlineCodeBg);
   assert.equal(customDark.inlineCodeFg, 'inherit');
@@ -336,11 +360,11 @@ test('buildCodexCssVars emits per-mode typography/theme CSS vars and respects ap
   const full = buildCodexCssVars({
     dark: {
       ...preset.dark,
-      fonts: { ui: 'Inter', code: '"JetBrains Mono", monospace' }
+      fonts: { ui: 'Inter', content: 'PingFang SC', code: '"JetBrains Mono", monospace' }
     },
     light: {
       ...preset.light,
-      fonts: { ui: 'system-ui, PingFang SC', code: '' }
+      fonts: { ui: 'system-ui, PingFang SC', content: '', code: '' }
     },
     typography: {
       ...preset.typography,
@@ -359,7 +383,9 @@ test('buildCodexCssVars emits per-mode typography/theme CSS vars and respects ap
   assert.equal(full.vars['--agy-codex-font-size'], '15px');
   assert.equal(full.vars['--agy-codex-code-font-size'], '13px');
   assert.equal(full.vars['--agy-codex-dark-font-sans'], '"Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
+  assert.equal(full.vars['--agy-codex-dark-font-content'], '"PingFang SC", "Inter", var(--font-sans, system-ui, -apple-system, sans-serif)');
   assert.equal(full.vars['--agy-codex-light-font-sans'], 'system-ui, "PingFang SC", var(--font-sans, system-ui, -apple-system, sans-serif)');
+  assert.equal(Object.hasOwn(full.vars, '--agy-codex-light-font-content'), false);
   assert.equal(full.vars['--agy-codex-dark-font-mono'], '"JetBrains Mono", monospace, var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace)');
   assert.equal(Object.hasOwn(full.vars, '--agy-codex-light-font-mono'), false);
   assert.equal(full.vars['--agy-codex-dark-surface'], '#181818');
@@ -377,6 +403,7 @@ test('buildCodexCssVars emits per-mode typography/theme CSS vars and respects ap
     customFontSize: true,
     customCodeFontSize: true,
     customFontSans: true,
+    customFontContent: true,
     customFontMono: true
   });
 
@@ -386,6 +413,7 @@ test('buildCodexCssVars emits per-mode typography/theme CSS vars and respects ap
   assert.equal(typographyOnly.vars['--agy-codex-font-size'], '14px');
   assert.equal(typographyOnly.vars['--agy-codex-code-font-size'], '12px');
   assert.equal(Object.hasOwn(typographyOnly.vars, '--agy-codex-dark-font-sans'), false);
+  assert.equal(Object.hasOwn(typographyOnly.vars, '--agy-codex-dark-font-content'), false);
   assert.equal(Object.hasOwn(typographyOnly.vars, '--agy-codex-dark-font-mono'), false);
   assert.equal(Object.hasOwn(typographyOnly.vars, '--agy-codex-dark-surface'), false);
   assert.equal(Object.hasOwn(typographyOnly.vars, '--agy-codex-dark-primary-fg'), false);
@@ -397,6 +425,7 @@ test('buildCodexCssVars emits per-mode typography/theme CSS vars and respects ap
     customFontSize: true,
     customCodeFontSize: true,
     customFontSans: false,
+    customFontContent: false,
     customFontMono: false
   });
 });

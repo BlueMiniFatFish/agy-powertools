@@ -3579,7 +3579,7 @@ test('project and link menus localize across all packs without changing response
 });
 
 
-test('Issue #326 edit feedback resolves in all 13 languages', () => {
+test('Issues #326 and #579 edit feedback resolves in all 13 languages', () => {
   const context = vm.createContext({
     document: { querySelectorAll: () => [] },
     MutationObserver: class { observe() {} disconnect() {} },
@@ -3592,7 +3592,10 @@ test('Issue #326 edit feedback resolves in all 13 languages', () => {
     ['请等待当前轮次结束后再编辑消息。', '請等待目前輪次結束後再編輯訊息。', 'Wait for the current turn to finish before editing this message.'],
     ['暂时无法编辑此消息。', '暫時無法編輯此訊息。', 'This message cannot be edited right now.'],
     ['无法回退到此消息。你的修改已保留。', '無法回退到此訊息。你的修改已保留。', 'Could not revert to this message. Your edit was kept.'],
-    ['无法发送编辑后的消息。你的修改已保留。', '無法傳送編輯後的訊息。你的修改已保留。', 'Could not send the edited message. Your edit was kept.']
+    ['无法发送编辑后的消息。你的修改已保留。', '無法傳送編輯後的訊息。你的修改已保留。', 'Could not send the edited message. Your edit was kept.'],
+    ['无法完整读取编辑内容。已保留修改，未回退对话。', '無法完整讀取編輯內容。已保留修改，未回退對話。', 'Could not read the full edit. Your changes were kept and the conversation was not reverted.'],
+    ['恢复未发送的修改', '恢復未傳送的修改', 'Restore unsent edit'],
+    ['请先保存并清空输入框和附件，再恢复修改。', '請先儲存並清空輸入框和附件，再恢復修改。', 'Save and clear the current message and attachments before restoring the edit.']
   ];
   assert.equal(SUPPORTED_LANGUAGES.length, 13);
   for (const [zh, tw, en] of messages) {
@@ -3605,6 +3608,7 @@ test('Issue #326 edit feedback resolves in all 13 languages', () => {
       context.__agyLocalePack = pack;
       assert.ok(pack.uiEntries[en], `${lang}: ${en}`);
       assert.notEqual(pack.uiEntries[en], en);
+      assert.doesNotMatch(pack.uiEntries[en], /[\u00b7\u2022\u2027\u30fb]/u, lang);
       assert.equal(uiText(zh, en, lang), pack.uiEntries[en]);
     }
   }
@@ -4591,4 +4595,72 @@ test('Antigravity 2.39+ Electron native OS context menu hook localizes link and 
   // Restore original function on dispose
   ctx.__agyPowertools.dispose();
   assert.equal(ctx.__agyScopeHooks.trb, origTrb, 'dispose must restore original trb hook');
+});
+test('Issue #614: custom-i18n.json overrides home screen greetings and suggestions before localizeHome defaults', () => {
+  const makeEl = selectors => ({
+    nodeType: 1,
+    isConnected: true,
+    closest(selector) { return selector.split(',').some(part => selectors.includes(part.trim())) ? this : null; },
+    getAttribute: () => null,
+    hasAttribute: () => false,
+    setAttribute() {},
+    removeAttribute() {}
+  });
+  const textNode = (nodeValue, parentElement) => ({ nodeType: 3, nodeValue, parentElement, isConnected: true });
+  const homeHeadingEl = makeEl(['[data-testid="home-screen"]', 'h1']);
+  const homeBtnEl = makeEl(['[data-testid="suggested-actions-section"]', 'button']);
+  const responseEl = makeEl(['h1', '[data-testid="agent-response"]']);
+  const nodes = [
+    textNode('Welcome back, Alice. Where should we pick up?', homeHeadingEl),
+    textNode('Welcome back, Bob. Where should we pick up?', homeHeadingEl),
+    textNode('Good to see you, Bob. What\u2019s next?', homeHeadingEl),
+    textNode('Good to see you', homeHeadingEl),
+    textNode('Build me a web app', homeBtnEl),
+    textNode('Welcome back, Alice. Where should we pick up?', responseEl)
+  ];
+  const doc = {
+    nodeType: 9,
+    body: makeEl(['body']),
+    createTreeWalker() {
+      let i = 0;
+      return { nextNode: () => nodes[i++] || null };
+    },
+    querySelectorAll: () => []
+  };
+  const context = vm.createContext({
+    document: doc,
+    NodeFilter: { SHOW_TEXT: 4 },
+    MutationObserver: class { observe() {} disconnect() {} },
+    __agyToZhTw: toZhTw,
+    __agyLocalePack: getLocalePack('fr'),
+    __agyCustomI18n: {
+      'Welcome back, Alice. Where should we pick up?': '欢迎回来，爱丽丝！今天开工',
+      'Welcome back, $1. Where should we pick up?': '你好 $1，今天准备做点什么？',
+      "Good to see you, $1. What's next?": '再次见面，$1，下一步做什么？',
+      'Good to see you': '见到你真好',
+      'Build me a web app': '帮我写一个自定义网页'
+    }
+  });
+  vm.runInContext(readFileSync('lib/native-i18n.js', 'utf8'), context);
+  const loc = context.__agyLocalization;
+  loc.apply('zh-CN', false, true);
+
+  assert.equal(nodes[0].nodeValue, '欢迎回来，爱丽丝！今天开工');
+  assert.equal(nodes[1].nodeValue, '你好 Bob，今天准备做点什么？');
+  assert.equal(nodes[2].nodeValue, '再次见面，Bob，下一步做什么？');
+  assert.equal(nodes[3].nodeValue, '见到你真好');
+  assert.equal(nodes[4].nodeValue, '帮我写一个自定义网页');
+  assert.equal(nodes[5].nodeValue, 'Welcome back, Alice. Where should we pick up?');
+
+  // zh-TW converts custom greeting and French also honors custom-i18n.json
+  loc.apply('zh-TW', false, true);
+  assert.equal(nodes[3].nodeValue, toZhTw('见到你真好'));
+  loc.apply('fr', false, true);
+  assert.equal(nodes[4].nodeValue, '帮我写一个自定义网页');
+
+  // Hot-reload update via rescan()
+  context.__agyCustomI18n = { 'Good to see you': '每日加油' };
+  loc.apply('zh-CN', false, true);
+  assert.equal(nodes[3].nodeValue, '每日加油');
+  assert.equal(nodes[0].nodeValue, '欢迎回来，Alice。要从哪里继续？');
 });

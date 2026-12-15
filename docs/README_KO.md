@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,49 @@ sh ./install.sh
 
 ## 변경 이력
 
+### v2.20.7
+
+**버그 수정**
+- **native** Antigravity 2.41.0 및 2.41.1을 지원하여 업그레이드 후 툴팁과 사이드바 대화 목록 연동이 깨져 플러그인 화면이 열리지 않던 문제 수정 (#648, #660, PR #651, PR #653)
+- **stability** 호환성 오류 발생 후 화면 스크립트를 반복 재주입하지 않도록 중단해 플러그인 로드 실패 시 메모리 증가와 클라이언트 충돌을 방지 (#661, PR #662)
+- **perf** 입력창 발광 테두리가 접히거나 화면 밖으로 벗어나거나 포커스를 잃었을 때 렌더링을 일시 중지하고 설정된 애니메이션 프레임 속도를 적용해 GPU 사용량 절감 (#625)
+
+### v2.20.6
+
+**새 기능**
+- **update** `~/.gemini`가 dotfiles Git 저장소일 때도 환경 변수로 플러그인 업데이트를 허용할 수 있습니다 (#607, #616)
+
+**버그 수정**
+- **ui** 숫자 범위 등 단일 물결표 사이의 텍스트가 취소선으로 잘못 표시되는 문제를 수정하고 표준 이중 물결표 취소선은 유지합니다 (#618)
+- **perf** 유휴 상태에서 사용량 캐시와 할당량 샘플 파일이 반복적으로 전체 덮어쓰기되는 현상을 줄였습니다 (#617)
+- **composer** 로컬 텍스트, 코드, 로그 파일을 붙여넣을 때도 기본 드래그 앤 드롭과 같이 경로 참조로 변환합니다 (#597)
+- **translation** 사고 과정 번역의 원문을 격리하고 비정상 출력을 걸러내어 지시 오인과 캐시 오염을 방지합니다 (#604, #610)
+- **subagents** GPT-6.3 Astra에서 persistent 추론 단계를 선택할 수 있게 하고 경량 추론 자동 감지에 추가했습니다 (#605, #613)
+- **i18n** 사용자 정의 사전(`custom-i18n.json`)이 홈 화면 인사말과 제안 문구에 적용되지 않던 문제를 수정했습니다 (#614)
+- **windows** Windows 사용자 이름에 한글이나 괄호가 포함된 경우 프로세스 감지가 실패하던 문제를 수정했습니다 (#606, #615)
+- **privacy** Basic 인증 헤더와 비밀 액세스 키 마스킹 처리를 추가했습니다 (#570, #571)
+
+### v2.20.5
+
+**버그 수정**
+- **accounts** 계정 목록을 읽을 수 없을 때 저장된 계정과 메모를 덮어쓰지 않습니다 (#581, #600)
+- **native** 창을 오래 열어 두면 연결이 반복해서 끊기는 문제를 수정했습니다 (#572)
+- **macOS / Linux** macOS와 Linux에서 이전 버전에서 업데이트한 뒤 백그라운드 실행에 실패하거나 창이 예기치 않게 열리는 문제를 수정했습니다 (#584)
+- **update** 자동 확인을 끄면 대기 중인 자동 설치를 취소하고 창 간에 설정을 동기화하며 잘못된 실패 알림을 줄였습니다 (#582)
+- **composer** 이전 메시지 수정 시 변경한 파일 참조와 줄바꿈을 유지하고 재전송 실패 시 초안을 덮어쓰지 않습니다 (#579)
+- **progress** 실행 중인 병렬 도구를 계속 표시하고 이전 차례의 오류와 작업을 지웁니다 (#576)
+- **usage** 최신 Orca 세션을 집계하고 과거 모델 이름과 사용량 세부 정보 표시를 수정했습니다 (#583, #598, #599)
+- **translation** 캐시를 비운 뒤 진행 중이던 번역 결과가 다시 저장되지 않습니다 (#578)
+- **ui** 하단 숫자 위치를 고정하고 사이드바에 테마 색상을 적용하며 통계 글자 크기를 기본 메뉴와 맞췄습니다 (#569, #596, #601)
+
+<details>
+<summary>v2.20.4 / v2.20.0</summary>
+
+### v2.20.4
+
+**버그 수정**
+- **native** Antigravity 2.40.0을 지원합니다. 업데이트 후 플러그인 화면이 나타나지 않고 Antigravity 창을 기다리는 상태에서 멈추던 문제를 수정했습니다 (#573, PR #591)
+
 ### v2.20.3
 
 **버그 수정**
@@ -369,6 +412,8 @@ sh ./install.sh
 - **ui** 예측 `[Tab]` 배지와 새로고침 아이콘 정렬(PR #451), 실제 모델 행 글꼴 크기 통일, Markdown 응답 문맥 매칭 개선(#458)
 - **sidecar** 상태 로그에 타임스탬프 추가(#453), 비활성화 시 런처 복구 생략 및 자동 계정 전환에 공식 FAQ 주의 안내 추가(#444)
 - **ssh** SSH 인증 실패 시 재시도 간격을 5분으로 늘리고 키 설정 안내를 명확히 표시(#463)
+
+</details>
 
 <details>
 <summary>v2.20.0 베타 기록 (v2.20.0-beta.1 - v2.20.0-beta.23)</summary>

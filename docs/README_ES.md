@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="Licencia MIT" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Plataforma" />
   </p>
@@ -318,6 +318,49 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.7
+
+**Correcciones**
+- **native** Compatibilidad con Antigravity 2.41.0 y 2.41.1 para restaurar las descripciones emergentes y la lista de conversaciones en la barra lateral tras actualizar (#648, #660, PR #651, PR #653)
+- **stability** Detiene la reinyección repetida del script de interfaz tras un error de compatibilidad para evitar aumentos de memoria o cierres inesperados del cliente (#661, PR #662)
+- **perf** Pausa el borde luminoso del cuadro de entrada al plegarse, salir de pantalla o perder el foco, y respeta la frecuencia de fotogramas configurada para reducir el uso de GPU (#625)
+
+### v2.20.6
+
+**Nuevas funciones**
+- **update** Permite actualizar el complemento cuando `~/.gemini` es un repositorio Git de dotfiles mediante una variable de entorno (#607, #616)
+
+**Correcciones**
+- **ui** Evita que las virgulillas simples en las respuestas (como rangos numéricos) se muestren tachadas, conservando el tachado estándar con doble virgulilla (#618)
+- **perf** Evita reescrituras completas repetidas de la caché de uso y de las muestras de cuota en reposo (#617)
+- **composer** Convierte archivos locales de texto, código o registros pegados en referencias de ruta igual que al arrastrar y soltar (#597)
+- **translation** Aísla el texto fuente de la traducción de razonamiento y descarta salidas desviadas para no contaminar la caché (#604, #610)
+- **subagents** Permite elegir el nivel de razonamiento persistent en GPT-6.3 Astra y lo reconoce en la detección automática ligera (#605, #613)
+- **i18n** Aplica el diccionario personalizado (`custom-i18n.json`) a los saludos y sugerencias de la pantalla de inicio (#614)
+- **windows** Corrige la detección de procesos cuando el nombre de usuario de Windows incluye caracteres no ASCII o paréntesis (#606, #615)
+- **privacy** Oculta los encabezados de autenticación Basic y las claves secretas de acceso (#570, #571)
+
+### v2.20.5
+
+**Correcciones**
+- **accounts** Se conservan las cuentas y notas si no se puede leer la lista de cuentas (#581, #600)
+- **native** Se corrigen las reconexiones continuas en ventanas abiertas durante mucho tiempo (#572)
+- **macOS / Linux** Se corrigen los fallos de activación en segundo plano y las ventanas inesperadas tras actualizar en macOS y Linux (#584)
+- **update** Desactivar las comprobaciones cancela las instalaciones automáticas pendientes. Las ventanas sincronizan los ajustes y se reducen los avisos de error incorrectos (#582)
+- **composer** Al editar mensajes anteriores se conservan las referencias y los saltos de línea sin sobrescribir borradores si falla el reenvío (#579)
+- **progress** Las herramientas en ejecución siguen visibles y se eliminan los errores y tareas del turno anterior (#576)
+- **usage** Se incluyen las sesiones de las nuevas versiones de Orca y se corrigen los nombres de modelos y detalles de uso anteriores (#583, #598, #599)
+- **translation** Las traducciones pendientes ya no vuelven a llenar la caché borrada (#578)
+- **ui** Se estabilizan las cifras del pie, se aplica el color del tema en la barra lateral y se iguala el tamaño de texto de las estadísticas al del menú nativo (#569, #596, #601)
+
+<details>
+<summary>v2.20.4 / v2.20.0</summary>
+
+### v2.20.4
+
+**Correcciones**
+- **native** Compatibilidad con Antigravity 2.40.0. Tras actualizar, la interfaz del plugin vuelve a aparecer en lugar de quedarse esperando la ventana de Antigravity (#573, PR #591)
+
 ### v2.20.3
 
 **Correcciones**
@@ -369,6 +412,8 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **ui** Alinea `[Tab]` y el botón de recarga (PR #451), unifica el tamaño de fuente de Modelo real y mejora la coincidencia Markdown en predicción de intención (#458)
 - **sidecar** Añade marcas de tiempo a los registros de estado (#453), omite reparar lanzadores al estar desactivado y añade aviso FAQ en el cambio automático de cuenta (#444)
 - **ssh** Aumenta a 5 minutos la espera tras fallos de autenticación SSH con una guía más clara de claves sin contraseña (#463)
+
+</details>
 
 <details>
 <summary>Historial Beta de v2.20.0 (v2.20.0-beta.1 - v2.20.0-beta.23)</summary>

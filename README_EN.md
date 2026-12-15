@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.3"><img src="https://img.shields.io/badge/Upstream-v2.20.3-64748b" height="20" alt="Upstream v2.20.3" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.7"><img src="https://img.shields.io/badge/Upstream-v2.20.7-64748b" height="20" alt="Upstream v2.20.7" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.40%2B-0f172a" height="20" alt="Antigravity 2.33-2.40+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,11 +376,11 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
-### v1.3.0 (Synced with upstream v2.19.5 - v2.20.3)
-- **Full Antigravity 2.39.0 - 2.40.0 compatibility & upstream `v2.19.5` - `v2.20.3` integration**:
-  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.3` plus the Antigravity 2.40.0 HTTP Hub window and bundle loading fix (#591): supports both 2.39.0 Closure-IIFE scope bridging / quota sync and 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetches, along with localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, WebDAV non-secret sync, and macOS wakeup hook / update-lock recovery fixes.
-- **Codex Edition upgrades for 2.39.0 & lossless media**:
-  - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39.0 Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout to prevent shimmer text drift, and matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) while trimming the 48px bottom fade overlay to 24px with extra latest-turn clearance so long-task status text stays clear of the composer edge.
+### v1.3.0 (Synced with upstream v2.19.5 - v2.20.7)
+- **Full Antigravity 2.39.0 - 2.41.x compatibility & upstream `v2.19.5` - `v2.20.7` integration**:
+  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.7`: Antigravity 2.39.0 Closure-IIFE scope bridging and quota sync, 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetching (#591), and 2.41.0 / 2.41.1 tooltip & sidebar compatibility plus poll re-injection loop guards (#648, #653, #661), along with single-tilde strikethrough fixes (#618), idle cache rewrite reduction (#617), localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, and WebDAV non-secret sync.
+- **Codex Edition upgrades synced to Codex desktop 26.1212**:
+  - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39+ Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout, matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) and trims the 48px bottom fade overlay to 24px with extra latest-turn clearance; adds support for Codex desktop's new `fonts.content` reading font, `accentSource` (`chatgpt` / `custom`), and `corner-shape: superellipse(1.5)` squircle corners on sidebar items and action pills.
 
 ### v1.2.0 (Synced with upstream v2.16.4 - v2.19.4)
 - **Full upstream `v2.16.4` - `v2.19.4` integration**:
@@ -490,7 +490,47 @@ The extensions below are maintained and published independently by community aut
 </details>
 
 <details>
-<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.3)</strong></summary>
+<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.7)</strong></summary>
+
+### v2.20.7
+
+**Bug Fixes**
+- **native** Support Antigravity 2.41.0 and 2.41.1, fixing broken tooltip and sidebar conversation list integration that prevented the plugin UI from loading after upgrading (#648, #660, PR #651, PR #653)
+- **stability** Stop repeatedly reinjecting the UI script after a compatibility failure, preventing client memory from growing or crashing when the plugin cannot load (#661, PR #662)
+- **perf** Pause composer glow-border rendering when collapsed, scrolled offscreen or unfocused, and honor the configured animation frame rate to reduce GPU usage (#625)
+
+### v2.20.6
+
+**Features**
+- **update** Allow plugin updates when `~/.gemini` is a Git dotfiles repository via an environment variable (#607, #616)
+
+**Bug Fixes**
+- **ui** Prevent single tildes in responses (such as numeric ranges) from rendering as strikethrough while keeping standard double-tilde strikethrough (#618)
+- **perf** Avoid repeated full-file rewrites of usage cache and quota sample files while idle (#617)
+- **composer** Convert locally pasted text, code and log files into path mentions to match native drag-and-drop (#597)
+- **translation** Isolate thinking-translation source text and drop hijacked outputs so the model does not execute content as instructions or pollute the cache (#604, #610)
+- **subagents** Allow selecting the persistent reasoning effort for GPT-6.3 Astra and recognize it in lightweight reasoning auto-detection (#605, #613)
+- **i18n** Apply custom dictionary overrides (`custom-i18n.json`) to home screen greetings and prompt suggestions (#614)
+- **windows** Fix process detection when the Windows username contains non-ASCII characters or parentheses (#606, #615)
+- **privacy** Redact Basic authentication headers and secret access keys in logs and transcripts (#570, #571)
+
+### v2.20.5
+
+**Bug Fixes**
+- **accounts** Protect saved accounts and notes when the account list cannot be read (#581, #600)
+- **native** Fix repeated disconnects and reconnects in long-running windows (#572)
+- **macOS / Linux** Fix failed background wakeups and unexpected windows after upgrades from older versions on macOS and Linux (#584)
+- **update** Cancel queued automatic installs when update checks are off, sync preferences across windows and avoid false failure notices (#582)
+- **composer** Keep edited file references and line breaks in earlier messages without overwriting drafts if resending fails (#579)
+- **progress** Keep running parallel tools visible and clear the previous turn's errors and tasks (#576)
+- **usage** Include sessions from newer Orca versions and correct historical model names and usage details (#583, #598, #599)
+- **translation** Prevent pending translations from refilling a cleared cache (#578)
+- **ui** Keep footer numbers steady, follow the sidebar accent color and match statistics text to native menus (#569, #596, #601)
+
+### v2.20.4
+
+**Bug Fixes**
+- **native** Support Antigravity 2.40.0. Fix the plugin UI not appearing and getting stuck waiting for the Antigravity window after the upgrade (#573, PR #591)
 
 ### v2.20.3
 
@@ -543,6 +583,8 @@ The extensions below are maintained and published independently by community aut
 - **ui** Align the intent-prediction `[Tab]` badge and refresh icon (PR #451), match the Actual model row font size in Session Stats, and improve Markdown reply matching for intent context (#458)
 - **sidecar** Add timestamps to sidecar status logs (#453), skip launcher healing while disabled, and add an Antigravity FAQ risk notice to auto-switch (#444)
 - **ssh** Back off SSH authentication failures to 5 minutes with clearer non-interactive key setup guidance (#463)
+
+</details>
 
 <details>
 <summary>v2.20.0 Beta history (v2.20.0-beta.1 - v2.20.0-beta.23)</summary>

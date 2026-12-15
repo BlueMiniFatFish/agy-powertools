@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.39%2B-0f172a" height="20" alt="Antigravity 2.33-2.39+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,49 @@ sh ./install.sh
 
 ## 更新日誌
 
+### v2.20.7
+
+**問題修復**
+- **native** 適配 Antigravity 2.41.0 與 2.41.1，修復升級後懸浮提示與側欄對話清單入口失效、外掛介面無法載入的問題 (#648, #660, PR #651, PR #653)
+- **stability** 遇到版本不相容時停止背景反覆重裝介面指令碼，避免外掛介面無法載入後導致用戶端記憶體持續上升甚至崩潰 (#661, PR #662)
+- **perf** 輸入框流光邊框在面板收合、捲動移出視野或視窗失焦時暫停繪製，並依設定的動畫幀率限頻以降低 GPU 佔用 (#625)
+
+### v2.20.6
+
+**新功能**
+- **update** 支援在 `~/.gemini` 為 Git 儲存庫的 dotfiles 環境中透過環境變數允許更新外掛 (#607, #616)
+
+**問題修復**
+- **ui** 修復回覆中出現兩個單波浪號（如數值範圍）時中間文字被誤渲染為刪除線的問題，保留標準雙波浪號刪除線 (#618)
+- **perf** 減少背景閒置狀態下用量快取與額度取樣檔的重複全量寫入 (#617)
+- **composer** 本機複製貼上文字、程式碼或日誌等非媒體檔案時，對齊原生拖放直接轉為路徑參照 (#597)
+- **translation** 隔離思維過程翻譯的待譯文字並攔截異常輸出，避免模型誤將內容當作指令執行或污染快取 (#604, #610)
+- **subagents** 支援為 GPT-6.3 Astra 選擇 persistent 思考層級並識別輕量推理自動檔位 (#605, #613)
+- **i18n** 修復自訂詞典（`custom-i18n.json`）在首頁歡迎語和快捷建議上不生效的問題 (#614)
+- **windows** 修復 Windows 使用者名稱包含中文或括號時處理程序偵測失敗的問題 (#606, #615)
+- **privacy** 補充對請求標頭認證資訊與存取金鑰的脫敏處理 (#570, #571)
+
+### v2.20.5
+
+**問題修復**
+- **accounts** 帳號清單讀取失敗時，不再覆寫已儲存的帳號和備註 (#581, #600)
+- **native** 修正視窗長時間開啟後外掛反覆斷線重連的問題 (#572)
+- **macOS / Linux** 修正 macOS 和 Linux 從舊版升級後背景喚醒失敗或意外開啟視窗的問題 (#584)
+- **update** 關閉自動檢查後取消排程中的自動安裝，跨視窗同步設定並減少誤報安裝失敗 (#582)
+- **composer** 編輯歷史訊息時保留修改後的檔案參照和換行，重送失敗不再覆寫草稿 (#579)
+- **progress** 持續顯示執行中的平行工具，新一輪不再顯示上一輪的錯誤和任務 (#576)
+- **usage** 補齊新版 Orca 的對話統計，修正歷史模型名稱和用量明細更新 (#583, #598, #599)
+- **translation** 清除翻譯快取後，先前發出的請求不再寫回舊譯文 (#578)
+- **ui** 修正底欄數字跳動和側欄流光未跟隨主題色的問題，統計視窗字級與原生選單一致 (#569, #596, #601)
+
+<details>
+<summary>v2.20.4 / v2.20.0</summary>
+
+### v2.20.4
+
+**問題修復**
+- **native** 適配 Antigravity 2.40.0，修正升級後外掛介面不出現、一直停在「等待 Antigravity 視窗」的問題（#573，PR #591）
+
 ### v2.20.3
 
 **問題修復**
@@ -369,6 +412,8 @@ sh ./install.sh
 - **ui** 對齊意圖預測 `[Tab]` 標籤與重新整理圖示基線（PR #451），統一工作階段統計浮窗「實際模型」行字級，並改進含 Markdown 回覆時的上下文比對（#458）
 - **sidecar** 狀態日誌補齊時間戳（#453）；停用外掛時不再自動改寫啟動器，並為自動切號補充官方 FAQ 風險說明（#444）
 - **ssh** 遠端免密認證失敗時延長重試間隔至 5 分鐘並提供更明確的金鑰設定提示（#463）
+
+</details>
 
 <details>
 <summary>檢視 v2.20.0 測試版記錄（v2.20.0-beta.1 - v2.20.0-beta.23）</summary>
