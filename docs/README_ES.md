@@ -318,6 +318,16 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.12
+
+**Novedades**
+- **sidebar** Se agregó una opción de diálogo de confirmación antes de archivar conversaciones o proyectos (desactivada por defecto, con el foco inicial en Cancelar) (PR #768)
+- **plugins** Se agregó Delete Guard (protección en dos capas contra borrados accidentales en modo Turbo, actualmente Windows x64) al directorio de extensiones comunitarias (PR #773)
+
+**Correcciones**
+- **pricing** Compatibilidad con el nuevo formato de tablas de la página de precios de Google AI Studio para restablecer la actualización de precios en Stable (PR #765)
+- **webdav** Se corrigió el guardado de contraseñas WebDAV en WSL para usar correctamente el Administrador de credenciales de Windows (#767, PR #769)
+
 ### v2.20.11
 
 **Correcciones**
@@ -339,6 +349,9 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **wsl** Corrección del análisis de montajes de unidades WSL cuando no sigue un delimitador de opciones tras la raíz de la unidad (PR #737)
 - **update** Corrección en la comparación de versiones para no tratar cadenas de versión inválidas como orden válido (PR #736)
 
+<details>
+<summary>v2.20.9 / v2.20.0</summary>
+
 ### v2.20.9
 
 **Nuevas funciones**
@@ -356,9 +369,6 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **composer** Permitir adjuntar automáticamente texto pegado de hasta 1 MB como archivo `.txt` en ventanas SSH remotas (#713, PR #716)
 - **proxy** Soportar patrones con múltiples comodines `*.` y dominios con punto inicial en las reglas de exclusión de proxy (PR #699)
 - **plugins** Separar el uso de contexto del último turno del acumulado total de la sesión para las extensiones complementarias (#697, PR #698)
-
-<details>
-<summary>v2.20.8 / v2.20.0</summary>
 
 ### v2.20.8
 

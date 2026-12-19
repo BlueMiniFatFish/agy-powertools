@@ -318,6 +318,16 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.12
+
+**Nouveautés**
+- **sidebar** Ajout d'une boîte de dialogue de confirmation avant l'archivage d'une conversation ou d'un projet (désactivée par défaut, focus par défaut sur Annuler) (PR #768)
+- **plugins** Ajout de Delete Guard (protection à deux niveaux contre la suppression en mode Turbo, actuellement Windows x64) au catalogue d'extensions compagnon (PR #773)
+
+**Corrections**
+- **pricing** Prise en charge du nouveau format de tableau de la page tarifaire Google AI Studio pour rétablir l'actualisation des prix en version stable (PR #765)
+- **webdav** Correction de l'enregistrement du mot de passe WebDAV sous WSL afin d'utiliser le Gestionnaire d'informations d'identification Windows (#767, PR #769)
+
 ### v2.20.11
 
 **Corrections**
@@ -339,6 +349,9 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **wsl** Correction de l'analyse des points de montage WSL lorsqu'aucun séparateur d'options ne suit la racine du lecteur (PR #737)
 - **update** Correction des comparaisons de versions qui traitaient à tort les chaînes invalides comme un ordre valide (PR #736)
 
+<details>
+<summary>v2.20.9 / v2.20.0</summary>
+
 ### v2.20.9
 
 **Nouveautés**
@@ -356,9 +369,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **composer** Autoriser la mise en pièce jointe `.txt` automatique des textes collés jusqu’à 1 Mo dans les fenêtres SSH distantes (#713, PR #716)
 - **proxy** Prendre en charge les règles de contournement proxy multi-jokers `*.` et les domaines commençant par un point (PR #699)
 - **plugins** Séparer l’utilisation de contexte du dernier tour du cumul de session pour les extensions compagnon (#697, PR #698)
-
-<details>
-<summary>v2.20.8 / v2.20.0</summary>
 
 ### v2.20.8
 

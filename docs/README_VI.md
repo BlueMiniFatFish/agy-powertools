@@ -318,6 +318,16 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 
 ## Lịch sử phiên bản
 
+### v2.20.12
+
+**Tính năng mới**
+- **sidebar** Thêm tùy chọn hộp thoại xác nhận trước khi lưu trữ cuộc trò chuyện hoặc dự án (mặc định tắt, mặc định đặt tiêu điểm ở nút Hủy để tránh thao tác nhầm) (PR #768)
+- **plugins** Thêm Delete Guard (bảo vệ chống xóa nhầm hai lớp cho chế độ Turbo, hiện hỗ trợ Windows x64) vào danh mục tiện ích cộng đồng (PR #773)
+
+**Sửa lỗi**
+- **pricing** Hỗ trợ định dạng bảng mới trên trang giá Google AI Studio giúp làm mới bảng giá chính thức trên bản Stable hoạt động bình thường (PR #765)
+- **webdav** Sửa lỗi lưu mật khẩu WebDAV trong WSL để gọi đúng Windows Credential Manager (#767, PR #769)
+
 ### v2.20.11
 
 **Sửa lỗi**
@@ -339,6 +349,9 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **wsl** Sửa lỗi phân tích điểm gắn ổ đĩa WSL nhận nhầm khi không có dấu phân tách tùy chọn sau gốc ổ đĩa (PR #737)
 - **update** Sửa lỗi so sánh phiên bản xử lý nhầm chuỗi phiên bản không hợp lệ thành thứ tự hợp lệ (PR #736)
 
+<details>
+<summary>v2.20.9 / v2.20.0</summary>
+
 ### v2.20.9
 
 **Tính năng mới**
@@ -356,9 +369,6 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **composer** Cho phép tự động đính kèm văn bản dán tối đa 1 MB thành tệp `.txt` trong cửa sổ SSH từ xa (#713, PR #716)
 - **proxy** Hỗ trợ mẫu nhiều ký tự đại diện `*.` và tên miền bắt đầu bằng dấu chấm trong quy tắc bỏ qua proxy (PR #699)
 - **plugins** Tách riêng dung lượng ngữ cảnh của lượt gần nhất khỏi tổng tích lũy cả phiên cho các tiện ích đồng hành (#697, PR #698)
-
-<details>
-<summary>v2.20.8 / v2.20.0</summary>
 
 ### v2.20.8
 
