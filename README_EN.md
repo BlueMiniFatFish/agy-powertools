@@ -318,6 +318,15 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
+### v2.20.11
+
+**Bug Fixes**
+- **pricing** Support Antigravity 2.42.0 Gemini element display names without "4" and include built-in Gemini Helium official baseline pricing, fixing blank costs and stalled quota budget estimates (#763, PR #762)
+- **routing** Recognize non-4 Gemini element display names alongside their matching backend response models so requests and turn summaries are no longer flagged as cross-family mismatches (#761, PR #762)
+- **accounts** Apply the same non-4 Gemini element model matching to free-tier guards and account model capability checks (PR #762)
+- **hooks** Disable the external wakeup hook whenever External Subagents is turned off so ordinary MCP tool calls avoid spawning an extra Node process (#757)
+- **i18n** Support Antigravity 2.42.0 official localized "Worked for" duration labels and local machine sidebar subtitles across languages
+
 ### v2.20.10
 
 **Features**
@@ -348,6 +357,9 @@ The extensions below are maintained and published independently by community aut
 - **proxy** Support multi-wildcard `*.` and leading-dot domain patterns in proxy bypass rules (PR #699)
 - **plugins** Separate single-turn latest context usage from cumulative session totals for companion extensions (#697, PR #698)
 
+<details>
+<summary>v2.20.8 / v2.20.0</summary>
+
 ### v2.20.8
 
 **Features**
@@ -366,9 +378,6 @@ The extensions below are maintained and published independently by community aut
 - **sync** Fix extra external ACP directory filtering in multi-device sync, peer refresh cooldown resets, shutdown/attach races and Windows non-empty directory cleanup during updates (#682, PR #685)
 - **i18n** Clarify ambiguous Chinese worktree and conversation menu labels, polish English UI copy, and fix fallback text and plural forms (PR #641, PR #642)
 - **perf** Release detached timing nodes and coalesce repeated chat view updates to reduce lag and memory growth in long chats (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 

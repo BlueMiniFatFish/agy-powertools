@@ -318,6 +318,15 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 
 ## Lịch sử phiên bản
 
+### v2.20.11
+
+**Sửa lỗi**
+- **pricing** Hỗ trợ tên hiển thị mô hình Gemini không có số 4 trên Antigravity 2.42.0 và tích hợp sẵn giá chuẩn Gemini Helium, khắc phục lỗi trống chi phí và không tính được ngân sách hạn mức (#763, PR #762)
+- **routing** Nhận diện tên Gemini không có số 4 cùng mô hình phản hồi tương ứng để không báo nhầm khác dòng mô hình (#761, PR #762)
+- **accounts** Áp dụng cùng quy tắc khớp tên cho kiểm tra gói miễn phí và khả năng hỗ trợ mô hình của tài khoản (PR #762)
+- **hooks** Tự động tắt hook đánh thức khi tắt tác nhân phụ ngoài để tránh khởi chạy thừa Node trong các lệnh gọi MCP thông thường (#757)
+- **i18n** Tương thích với nhãn thời lượng xử lý đa ngôn ngữ chính thức của Antigravity 2.42.0 và ẩn phụ đề máy cục bộ trên thanh bên
+
 ### v2.20.10
 
 **Tính năng mới**
@@ -348,6 +357,9 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **proxy** Hỗ trợ mẫu nhiều ký tự đại diện `*.` và tên miền bắt đầu bằng dấu chấm trong quy tắc bỏ qua proxy (PR #699)
 - **plugins** Tách riêng dung lượng ngữ cảnh của lượt gần nhất khỏi tổng tích lũy cả phiên cho các tiện ích đồng hành (#697, PR #698)
 
+<details>
+<summary>v2.20.8 / v2.20.0</summary>
+
 ### v2.20.8
 
 **Tính năng mới**
@@ -366,9 +378,6 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 - **sync** Sửa lỗi lọc thư mục ACP ngoài tùy chỉnh khi đồng bộ nhiều thiết bị, đặt lại thời gian chờ làm mới thủ công, xung đột khi dừng và gắn lại cũng như lỗi dọn thư mục không rỗng trên Windows (#682, PR #685)
 - **i18n** Làm rõ các nhãn tiếng Trung dễ nhầm trong menu worktree và hội thoại, trau chuốt tiếng Anh và sửa chuỗi dự phòng cùng dạng số nhiều (PR #641, PR #642)
 - **perf** Giải phóng các nút đo thời gian không còn gắn trên trang và gộp các lần làm mới vùng chat liên tiếp để giảm giật lag và tăng bộ nhớ khi trò chuyện dài (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 

@@ -318,6 +318,15 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.11
+
+**Corrections**
+- **pricing** Prise en charge des noms Gemini sans « 4 » dans Antigravity 2.42.0 et ajout du tarif de référence Gemini Helium, corrigeant les coûts vides et le calcul de budget bloqué (#763, PR #762)
+- **routing** Reconnaissance des noms Gemini sans « 4 » avec leurs modèles de réponse correspondants pour supprimer les faux avis de modèle croisé (#761, PR #762)
+- **accounts** Application de la même correspondance aux vérifications de compatibilité des comptes et de niveau gratuit (PR #762)
+- **hooks** Désactivation automatique du crochet de réveil lorsque les sous-agents externes sont désactivés pour éviter les lancements Node inutiles sur les appels MCP (#757)
+- **i18n** Compatibilité avec les libellés officiels multilingues d'Antigravity 2.42.0 pour la durée de travail et le masquage du sous-titre local dans la barre latérale
+
 ### v2.20.10
 
 **Nouveautés**
@@ -348,6 +357,9 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **proxy** Prendre en charge les règles de contournement proxy multi-jokers `*.` et les domaines commençant par un point (PR #699)
 - **plugins** Séparer l’utilisation de contexte du dernier tour du cumul de session pour les extensions compagnon (#697, PR #698)
 
+<details>
+<summary>v2.20.8 / v2.20.0</summary>
+
 ### v2.20.8
 
 **Nouveautés**
@@ -366,9 +378,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 - **sync** Corrige le filtrage des dossiers ACP externes personnalisés, la réinitialisation du délai d'actualisation, les accès concurrents à l'arrêt et le nettoyage des répertoires non vides sous Windows (#682, PR #685)
 - **i18n** Clarifie les libellés chinois ambigus des menus worktree et conversation, affine l'interface anglaise et corrige les textes de secours ainsi que les pluriels (PR #641, PR #642)
 - **perf** Libère les nœuds de chronométrage détachés et regroupe les rafraîchissements répétés de la vue de chat afin de limiter les ralentissements et la hausse mémoire (#678)
-
-<details>
-<summary>v2.20.7 / v2.20.0</summary>
 
 ### v2.20.7
 
