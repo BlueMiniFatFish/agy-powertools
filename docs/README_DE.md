@@ -318,6 +318,11 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 
 ## Changelog
 
+### v2.20.15
+
+**Fehlerbehebungen**
+- **codex** Fehlerhafte `(+0 -0)`-Anzeige bei Dateiänderungen durch Codex-Sub-Agenten behoben: echte hinzugefügte/entfernte Zeilen und Diffs werden aus lokalen Sitzungsprotokollen gelesen, ohne Werte wird stattdessen die Änderungsart angezeigt
+
 ### v2.20.14
 
 **Neue Funktionen**
@@ -338,6 +343,9 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 **Fehlerbehebungen**
 - **models** Ältere „Gemini 4 X“- und aktuelle „Gemini X“-Modellnamen in Übersicht, Anfragen, Preisen und Filtern zu einem gemeinsamen Eintrag zusammengeführt (#771, PR #775)
 
+<details>
+<summary>v2.20.12 / v2.20.0</summary>
+
 ### v2.20.12
 
 **Neue Funktionen**
@@ -347,9 +355,6 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 **Fehlerbehebungen**
 - **pricing** Neues Tabellenformat der Google AI Studio Preisseite unterstützt, damit das Aktualisieren der Modellpreise in Stable wieder funktioniert (PR #765)
 - **webdav** Speichern von WebDAV-Passwörtern unter WSL behoben, sodass die Windows-Anmeldeinformationsverwaltung korrekt genutzt wird (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

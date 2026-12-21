@@ -318,6 +318,11 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 
 ## Lịch sử phiên bản
 
+### v2.20.15
+
+**Sửa lỗi**
+- **codex** Sửa lỗi các chỉnh sửa tệp của tác nhân phụ Codex hiển thị `(+0 -0)` bằng cách lấy lại số dòng thêm/xóa và nội dung diff thật từ nhật ký phiên cục bộ, đồng thời hiển thị loại thao tác khi chưa có số dòng
+
 ### v2.20.14
 
 **Tính năng mới**
@@ -338,6 +343,9 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 **Sửa lỗi**
 - **models** Gộp tên mô hình cũ "Gemini 4 X" và tên mới "Gemini X" thành một mục thống nhất trong Tổng quan, Yêu cầu, Bảng giá và bộ lọc (#771, PR #775)
 
+<details>
+<summary>v2.20.12 / v2.20.0</summary>
+
 ### v2.20.12
 
 **Tính năng mới**
@@ -347,9 +355,6 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 **Sửa lỗi**
 - **pricing** Hỗ trợ định dạng bảng mới trên trang giá Google AI Studio giúp làm mới bảng giá chính thức trên bản Stable hoạt động bình thường (PR #765)
 - **webdav** Sửa lỗi lưu mật khẩu WebDAV trong WSL để gọi đúng Windows Credential Manager (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

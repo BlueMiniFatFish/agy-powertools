@@ -318,6 +318,11 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 
 ## Registro de alterações
 
+### v2.20.15
+
+**Correções**
+- **codex** Corrigida a exibição de `(+0 -0)` nas edições de arquivos do subagente Codex recuperando a contagem real de linhas e o diff dos registros locais da sessão, exibindo o tipo de operação quando a contagem não estiver disponível
+
 ### v2.20.14
 
 **Novidades**
@@ -338,6 +343,9 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 **Correções**
 - **models** Unificados os nomes antigos "Gemini 4 X" e atuais "Gemini X" em um único modelo no Resumo, Solicitações, Preços e filtros (#771, PR #775)
 
+<details>
+<summary>v2.20.12 / v2.20.0</summary>
+
 ### v2.20.12
 
 **Novidades**
@@ -347,9 +355,6 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 **Correções**
 - **pricing** Suporte ao novo formato de tabela da página de preços do Google AI Studio para corrigir a atualização de preços oficiais na versão Stable (PR #765)
 - **webdav** Corrigido o salvamento de senhas WebDAV no WSL para usar corretamente o Gerenciador de Credenciais do Windows (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

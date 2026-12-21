@@ -318,6 +318,11 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
+### v2.20.15
+
+**Bug Fixes**
+- **codex** Fix Codex external subagent file edits showing `(+0 -0)` by recovering actual added/removed line counts and diffs from local session logs, and show the change kind instead of fabricating `(+0 -0)` when counts are unavailable
+
 ### v2.20.14
 
 **Features**
@@ -338,6 +343,9 @@ The extensions below are maintained and published independently by community aut
 **Bug Fixes**
 - **models** Merge legacy "Gemini 4 X" and current "Gemini X" model names into one canonical entry across Overview, Requests, Pricing, and filters (#771, PR #775)
 
+<details>
+<summary>v2.20.12 / v2.20.0</summary>
+
 ### v2.20.12
 
 **Features**
@@ -347,9 +355,6 @@ The extensions below are maintained and published independently by community aut
 **Bug Fixes**
 - **pricing** Support the updated Google AI Studio pricing page table format so refreshing official model prices works on Stable (PR #765)
 - **webdav** Fix saving WebDAV passwords under WSL so it uses Windows Credential Manager instead of failing (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

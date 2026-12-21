@@ -318,6 +318,11 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 
 ## Historique des versions
 
+### v2.20.15
+
+**Corrections**
+- **codex** Correction de l’affichage `(+0 -0)` lors des modifications de fichiers par le sous-agent Codex en récupérant les vraies lignes ajoutées/supprimées et le diff depuis les journaux locaux, avec affichage du type d’opération en l’absence de comptage
+
 ### v2.20.14
 
 **Nouveautés**
@@ -338,6 +343,9 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 **Corrections**
 - **models** Fusion des noms de modèles anciens « Gemini 4 X » et actuels « Gemini X » en une seule entrée dans Aperçu, Requêtes, Tarifs et les filtres (#771, PR #775)
 
+<details>
+<summary>v2.20.12 / v2.20.0</summary>
+
 ### v2.20.12
 
 **Nouveautés**
@@ -347,9 +355,6 @@ Les extensions ci-dessous sont maintenues et publiées indépendamment par des a
 **Corrections**
 - **pricing** Prise en charge du nouveau format de tableau de la page tarifaire Google AI Studio pour rétablir l'actualisation des prix en version stable (PR #765)
 - **webdav** Correction de l'enregistrement du mot de passe WebDAV sous WSL afin d'utiliser le Gestionnaire d'informations d'identification Windows (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 
