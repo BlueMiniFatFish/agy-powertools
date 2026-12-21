@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.7"><img src="https://img.shields.io/badge/Upstream-v2.20.7-64748b" height="20" alt="Upstream v2.20.7" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.14"><img src="https://img.shields.io/badge/Upstream-v2.20.14-64748b" height="20" alt="Upstream v2.20.14" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,9 +376,9 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
-### v1.3.0 (Synced with upstream v2.19.5 - v2.20.7)
-- **Full Antigravity 2.39.0 - 2.41.x compatibility & upstream `v2.19.5` - `v2.20.7` integration**:
-  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.7`: Antigravity 2.39.0 Closure-IIFE scope bridging and quota sync, 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetching (#591), and 2.41.0 / 2.41.1 tooltip & sidebar compatibility plus poll re-injection loop guards (#648, #653, #661), along with single-tilde strikethrough fixes (#618), idle cache rewrite reduction (#617), localized native OS context menus, 13 UI languages (including Thai) & 16 FX currencies, independent "Localize Antigravity native UI" toggle, local Claude Code CLI subagents with native automatic wakeup, composer Git branch bar, offline Office & local HTML previews, multi-theme custom CSS manager, and WebDAV non-secret sync.
+### v1.3.0 (Synced with upstream v2.19.5 - v2.20.14)
+- **Full Antigravity 2.39.0 - 2.42.x compatibility & upstream `v2.19.5` - `v2.20.14` integration**:
+  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.14`: Antigravity 2.39.0 Closure-IIFE scope bridging and quota sync, 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetching (#591), 2.41.0 / 2.41.1 tooltip & sidebar compatibility plus poll re-injection loop guards (#648, #653, #661), and 2.42.0 Gemini model names without "4" (with built-in Gemini Helium pricing and unified legacy/current model stats), updated AI Studio pricing parser, lower sidebar beam & monitor CPU/GPU usage (#785), `/btw` side-conversation turn stats (#628), 400K context target (#780), opt-in archive confirmation & "This computer" label hiding, single-window Remote Control (`rc~`) telemetry, inline external subagent composer status, and macOS SSH env misclassification fixes.
 - **Codex Edition upgrades synced to Codex desktop 26.1212**:
   - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39+ Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout, matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) and trims the 48px bottom fade overlay to 24px with extra latest-turn clearance; adds support for Codex desktop's new `fonts.content` reading font, `accentSource` (`chatgpt` / `custom`), and `corner-shape: superellipse(1.5)` squircle corners on sidebar items and action pills.
 
@@ -490,7 +490,95 @@ The extensions below are maintained and published independently by community aut
 </details>
 
 <details>
-<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.7)</strong></summary>
+<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.14)</strong></summary>
+
+### v2.20.14
+
+**Features**
+- **remote-control** Add live context ring, generation speed, TTFT, Overview turn details, task progress, and subagent stats for single-window Remote Control (`rc~`) conversations without SSH setup (#777)
+- **subagents** Show active and waiting external subagents inline in the single-row composer header with one-click jump to live output, and keep the composer working beam active (amber while waiting) (#772, #778)
+- **context** Add a 400K preset to the default Context Target setting and per-conversation switcher (#780)
+- **providers** Attach isolated session routing headers for OpenCode Go requests to avoid provider rate-limit rejections (#527, #783)
+
+**Bug Fixes**
+- **remote-control** Fix sidebar beam, composer beam, hover preview, prefetch, branching, and draft scoping breaking on tilde-delimited Remote Control (`rc~`) conversation IDs (PR #776)
+- **sidebar** Reduce rendering work and cache sidebar monitor state to cut idle CPU and GPU usage when running beams and the monitor group are enabled (#785)
+- **install** Allow installing and updating on Windows when the user profile path is a directory junction or symlink pointing to a real non-ASCII home folder (#779)
+- **wsl** Fix WSL2 debug port discovery failing when the Windows username contains non-ASCII characters (PR #781)
+- **i18n** Add accurate static translations for "Message from parent agent" across all 13 languages (#784)
+
+### v2.20.13
+
+**Bug Fixes**
+- **models** Merge legacy "Gemini 4 X" and current "Gemini X" model names into one canonical entry across Overview, Requests, Pricing, and filters (#771, PR #775)
+
+### v2.20.12
+
+**Features**
+- **sidebar** Add an opt-in confirmation dialog before archiving conversations or projects (off by default, focusing Cancel by default to prevent accidental archiving) (PR #768)
+- **plugins** Add Delete Guard (two-layer delete guard for Turbo mode, currently Windows x64) to the community companion extension directory (PR #773)
+
+**Bug Fixes**
+- **pricing** Support the updated Google AI Studio pricing page table format so refreshing official model prices works on Stable (PR #765)
+- **webdav** Fix saving WebDAV passwords under WSL so it uses Windows Credential Manager instead of failing (#767, PR #769)
+
+### v2.20.11
+
+**Bug Fixes**
+- **pricing** Support Antigravity 2.42.0 Gemini element display names without "4" and include built-in Gemini Helium official baseline pricing, fixing blank costs and stalled quota budget estimates (#763, PR #762)
+- **routing** Recognize non-4 Gemini element display names alongside their matching backend response models so requests and turn summaries are no longer flagged as cross-family mismatches (#761, PR #762)
+- **accounts** Apply the same non-4 Gemini element model matching to free-tier guards and account model capability checks (PR #762)
+- **hooks** Disable the external wakeup hook whenever External Subagents is turned off so ordinary MCP tool calls avoid spawning an extra Node process (#757)
+- **i18n** Support Antigravity 2.42.0 official localized "Worked for" duration labels and local machine sidebar subtitles across languages
+
+### v2.20.10
+
+**Features**
+- **sidebar** Add an opt-in setting (off by default) to hide the "This computer" label suffix on local projects and chats in the left sidebar to reclaim title width (PR #755)
+- **plugins** Add Auto Skill (pitfall capture and progressive Skill management) to the community companion extension directory (PR #727)
+
+**Bug Fixes**
+- **linux** Support Antigravity 2.42.0 renaming the Linux binary and desktop entry to `antigravity-app` so launcher detection and recovery keep working (#747, PR #754)
+- **preview** Fix Office document preview failing when quoted document attributes contain unescaped `>` characters (PR #730)
+- **wsl** Fix WSL drive mount parsing misreading drive roots when no option delimiter follows (PR #737)
+- **update** Fix version comparisons treating invalid version strings as valid ordering matches (PR #736)
+
+### v2.20.9
+
+**Features**
+- **i18n** Raise the custom translation dictionary limit to 5000 entries and log a truncation warning when exceeded (#708, PR #711)
+- **plugins** Add Chat Images (conversation media and file wall preview with message jump) to the community companion extension directory (PR #703)
+
+**Bug Fixes**
+- **compat** Show a floating fallback notice card in the bottom-right corner of the main window when a client upgrade breaks compatibility, with update checks, one-click install and collapsible diagnostic details (#704, PR #710)
+- **update** Defer failed host-managed background service recovery to a detached worker with retry backoff and limits, avoiding repeated relaunches or stale rollback confusion (#693, PR #695)
+- **windows** Support on-demand administrator elevation handoff when relaunching an elevated Antigravity client (#706, PR #707)
+- **native** Always use chunked fallback when reading local frontend resources fails, expose debug port reachability in health diagnostics and bypass leaked environment proxies on loopback requests (#649)
+- **accounts** Fall back to raw secret bytes on Linux keyrings when UTF-8 decoding fails during credential lookup (#701, PR #705)
+- **accounts** Pass account quota groups when checking model availability so cross-group model eligibility is evaluated accurately (PR #700)
+- **ui** Detect companion plugin panels in the right auxiliary pane and exclude them from sibling tab switching to avoid unintended occlusion (#691, PR #696)
+- **composer** Allow auto-attaching pasted text up to 1 MB as a `.txt` attachment in SSH remote windows (#713, PR #716)
+- **proxy** Support multi-wildcard `*.` and leading-dot domain patterns in proxy bypass rules (PR #699)
+- **plugins** Separate single-turn latest context usage from cumulative session totals for companion extensions (#697, PR #698)
+
+### v2.20.8
+
+**Features**
+- **ui** Show per-turn stats (duration, tokens and speed) at the bottom of right-side `/btw` side-conversation replies (PR #628)
+
+**Bug Fixes**
+- **update** Allow the background sidecar to check and install same-major compatible updates when a client upgrade breaks UI injection, with rate-limit backoff and persistent rollback protection (PR #667)
+- **ui** Stop auto-opening the right Overview overlay when switching narrow or split windows (#654, PR #664)
+- **sidebar** Fix project conversation display limit changes not taking effect and localized sidebar lookup failures, resetting expanded project groups when the limit changes (#671, PR #674)
+- **ssh** Fetch frontend bundle resources in chunks over SSH and WSL2 while preserving initial errors, and coalesce concurrent remote usage requests with tighter timeouts (#636, #672, PR #686)
+- **wsl** Open WSL2 paths properly in Windows Explorer when using "Reveal in Folder" (#650)
+- **windows** Scan redirected Desktop, Public and Startup folders for Windows shortcuts, restore only launch flags added by Powertools, and self-heal Windows subagent wakeup hook environments (#547, PR #629, PR #690)
+- **macos** Avoid misclassifying desktop windows launched with inherited terminal SSH variables as remote SSH sessions (PR #663)
+- **subagents** Restore automatic retry for OpenAI-compatible output token limit fields when not explicitly configured (#680, PR #683)
+- **translation** Abort sibling requests immediately when an AI batch summary translation worker fails, and count all Unicode letters for Thai, Arabic and Greek titles (#681, PR #684)
+- **sync** Fix extra external ACP directory filtering in multi-device sync, peer refresh cooldown resets, shutdown/attach races and Windows non-empty directory cleanup during updates (#682, PR #685)
+- **i18n** Clarify ambiguous Chinese worktree and conversation menu labels, polish English UI copy, and fix fallback text and plural forms (PR #641, PR #642)
+- **perf** Release detached timing nodes and coalesce repeated chat view updates to reduce lag and memory growth in long chats (#678)
 
 ### v2.20.7
 
@@ -620,7 +708,6 @@ The extensions below are maintained and published independently by community aut
 - **v2.15.0 - v2.16.14**: Reorganized Settings into searchable tabs; merged `agy` CLI usage; added composer and sidebar border beams, titlebar quick overview, full-text search in native picker, dynamic **Open with >**, and 9 additional UI languages.
 - **v2.10.0 - v2.14.3**: Added Antigravity 2.32 - 2.35 compatibility, multi-account switching, no-TUN proxy, SSH remote stats, WSL2 support, verified in-app updates, session branching, and inline message editing.
 
-</details>
 </details>
 
 ---

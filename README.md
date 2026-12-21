@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.7"><img src="https://img.shields.io/badge/Upstream-v2.20.7-64748b" height="20" alt="Upstream v2.20.7" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.14"><img src="https://img.shields.io/badge/Upstream-v2.20.14-64748b" height="20" alt="Upstream v2.20.14" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,9 +376,9 @@ sh ./install.sh
 
 ## 更新日志
 
-### v1.3.0（同步集成上游 v2.19.5 - v2.20.7）
-- **全面适配 Antigravity 2.39.0 - 2.41.x 并集成上游 `v2.19.5` - `v2.20.7`**：
-  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.7` 全部更新：支持 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口、2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取（#591），以及 2.41.0 / 2.41.1 悬浮提示与侧栏对话入口适配和兼容失败停循环保护（#648、#653、#661）；同时包含单波浪号误删线修复（#618）、空闲缓存降写（#617）、原生系统右键菜单汉化、13 种界面语言（含泰语）与 16 币种汇率、独立「翻译 Antigravity 原生界面」开关、本地 Claude Code CLI 子智能体与原生自动唤醒、输入框 Git 分支栏、离线 Office 与本地 HTML 预览、多主题自定义样式与 WebDAV 非敏感配置同步。
+### v1.3.0（同步集成上游 v2.19.5 - v2.20.14）
+- **全面适配 Antigravity 2.39.0 - 2.42.x 并集成上游 `v2.19.5` - `v2.20.14`**：
+  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.14` 全部更新：支持 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口、2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取（#591）、2.41.0 / 2.41.1 悬浮提示与侧栏对话入口适配和兼容失败停循环保护（#648、#653、#661），以及 2.42.0 新 Gemini 模型展示名（含内置 Gemini Helium 参考价与旧新模型合并统计）、新版 AI Studio 价格表刷新、侧栏流光与监控 CPU/GPU 优化（#785）、`/btw` 边聊单轮统计（#628）、400K 上下文目标档位（#780）、可选归档二次确认与隐藏「本机」标签后缀、Remote Control（`rc~`）实时统计与流光、外部子智能体输入框状态条，以及 macOS SSH 变量误判修复。
 - **Codex 定制能力同步最新 Codex 桌面端（26.1212）并接入新作用域**：
   - 将 Codex 进度钩子、文本过渡抑制、图片无压缩直传与注释胶囊全部接入 2.39+ 作用域钩子桥接；解除 3 MiB 图片压缩限制并保留 GIF 动图原画质传输；适配 Antigravity 2.38+ `.shimmer-text-track` 流光结构修复漂移，并对齐本机 Codex 桌面端工作流光亮度（68% 主色底至 100% 主色高光）与底部留白缓冲（24px 渐隐带 + 最新轮次底部留白）；同步支持新版 Codex `config.toml` 新增的独立正文字体 `fonts.content`、`accentSource`（`chatgpt` / `custom`）字段及侧栏/胶囊超椭圆圆角（`corner-shape: superellipse(1.5)`）。
 
@@ -491,7 +491,95 @@ sh ./install.sh
 </details>
 
 <details>
-<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.7）</strong></summary>
+<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.14）</strong></summary>
+
+### v2.20.14
+
+**新功能**
+- **remote-control** 支持单窗口 Remote Control（`rc~`）会话的实时上下文占用环、生成速度与首字耗时、概览轮次明细、任务进度和子智能体统计，无需额外配置 SSH (#777)
+- **subagents** 外部子智能体在后台运行或等待回复时，在输入框顶部单行栏展示状态并支持一键查看实时输出，开启输入框流光时同步保持流光与等待提示色 (#772, #778)
+- **context** 在「上下文目标」默认设置和单会话切换栏新增 400K 档位 (#780)
+- **providers** 支持 OpenCode Go 请求自动附带隔离会话标识，避免服务商限流拦截 (#527, #783)
+
+**问题修复**
+- **remote-control** 修复 Remote Control（`rc~`）会话因包含波浪号导致侧栏流光、输入框流光、悬停预览、预取、分支与草稿范围失效的问题 (PR #776)
+- **sidebar** 优化侧栏运行中流光与监控分组的渲染开销和状态缓存，大幅降低后台持续绘制造成的 CPU 与 GPU 占用 (#785)
+- **install** 修复 Windows 下用户主目录为指向中文等实际目录的目录联接时安装与应用内更新报错的问题 (#779)
+- **wsl** 修复 WSL2 环境下 Windows 中文用户名导致的调试端口路径解析失败 (PR #781)
+- **i18n** 修正全部 13 种语言中「Message from parent agent」的静态译文，避免被误译 (#784)
+
+### v2.20.13
+
+**问题修复**
+- **models** 将旧版「Gemini 4 X」与新版「Gemini X」合并为同一模型统计、筛选与定价，避免概览、请求事件和价格表出现重复模型条目 (#771, PR #775)
+
+### v2.20.12
+
+**新功能**
+- **sidebar** 新增归档会话与归档项目前的二次确认弹窗选项（默认关闭），默认聚焦「取消」以防误操作 (PR #768)
+- **plugins** 社区伴生扩展目录新增 Delete Guard（Turbo 模式双层防误删插件，当前支持 Windows x64） (PR #773)
+
+**问题修复**
+- **pricing** 适配 Google AI Studio 价格页面新版表格格式，修复正式版点击「刷新价格」失败的问题 (PR #765)
+- **webdav** 修复 WSL 环境下保存 WebDAV 密码无法调用 Windows 凭据管理器的问题 (#767, PR #769)
+
+### v2.20.11
+
+**问题修复**
+- **pricing** 兼容 Antigravity 2.42.0 去掉版本号 4 的 Gemini 模型展示名，并内置 Gemini Helium 官方参考价格，修复费用显示为空及额度预算无法计算的问题 (#763, PR #762)
+- **routing** 同步识别不含 4 的 Gemini 模型展示名与对应的实际返回模型，修复请求记录与单轮统计误报「异族返回」的问题 (#761, PR #762)
+- **accounts** 无 4 版本号的 Gemini 模型同步接入免费账号切号与可用模型能力判断 (PR #762)
+- **hooks** 关闭外部子智能体时自动停用唤醒钩子，避免普通 MCP 工具调用额外启动后台进程 (#757)
+- **i18n** 兼容 Antigravity 2.42.0 官方多语言下的「处理用时 / 已工作」计时标签与侧栏「此计算机 / 這台電腦」等本机后缀隐藏
+
+### v2.20.10
+
+**新功能**
+- **sidebar** 新增隐藏左侧边栏中「This computer / 本机」标签后缀的开关（默认关闭），为本地项目标题留出更多显示宽度 (PR #755)
+- **plugins** 社区伴生扩展目录新增 Auto Skill（踩坑沉淀与渐进式 Skill 管理） (PR #727)
+
+**问题修复**
+- **linux** 适配 Antigravity 2.42.0 在 Linux 上将可执行文件与桌面入口更名为 `antigravity-app` 的变更，修复更新后无法识别并启动的问题 (#747, PR #754)
+- **preview** 修复 Office 文档预览在文档属性值中包含未转义 `>` 字符时解析失败的问题 (PR #730)
+- **wsl** 修复 WSL 磁盘挂载路径解析在驱动器盘符后缺少选项分隔符时的误匹配问题 (PR #737)
+- **update** 修复版本号比较在遇到无效版本号时可能误判新旧顺序的问题 (PR #736)
+
+### v2.20.9
+
+**新功能**
+- **i18n** 将自定义翻译词典上限提高至 5000 条，并在超出上限时给出截断提示 (#708, PR #711)
+- **plugins** 社区伴生扩展目录新增 Chat Images（会话图片与文件预览定位） (PR #703)
+
+**问题修复**
+- **compat** 客户端升级导致界面不兼容时，在主窗口右下角展示独立回退提示卡片，支持一键检查更新与折叠查看诊断详情 (#704, PR #710)
+- **update** 宿主管理的后台服务在原地更新失败时延后至独立进程重试并设置退避与重试上限，避免反复拉起或误判旧回滚状态 (#693, PR #695)
+- **windows** 支持以管理员权限运行 Antigravity 时的按需管理员提权重启接力 (#706, PR #707)
+- **native** 本地窗口直接读取前端资源失败时统一改用分块读取，并在诊断状态中补充调试端口可达信息，同时忽略泄漏到本机回环的环境变量代理 (#649)
+- **accounts** 修复 Linux 密钥环读取遇到字符集解码异常时凭据读取失败的问题，自动回退读取原始字节凭据 (#701, PR #705)
+- **accounts** 判断账号是否支持目标模型时一并核对账号额度分组，修复跨分组模型可用性误判 (PR #700)
+- **ui** 识别右侧辅栏中的伴生插件面板并排除在相邻标签切换之外，避免误遮挡或切出伴生面板 (#691, PR #696)
+- **composer** SSH 远端窗口支持将 1 MB 以内的长粘贴文本直接转为 `.txt` 附件插入输入框 (#713, PR #716)
+- **proxy** 代理跳过规则支持包含多个通配符的 `*.` 与前导点域名匹配 (PR #699)
+- **plugins** 区分单轮最近上下文用量与整段会话累计用量，修正伴生扩展读取上下文统计时的偏差 (#697, PR #698)
+
+### v2.20.8
+
+**新功能**
+- **ui** 右侧 `/btw` 边聊回复底部显示单轮统计信息（耗时、Token 与速度） (PR #628)
+
+**问题修复**
+- **update** 客户端升级导致界面不兼容时，后台可自动检查并安装同大版本兼容更新以尝试自愈，同时避免限流重试与失败版本循环安装 (PR #667)
+- **ui** 窄窗或分屏切换窗口时不再自动弹出右侧概览浮层 (#654, PR #664)
+- **sidebar** 修复修改侧栏项目默认显示会话数后不生效及本地化界面下定位失败的问题，调整条数时自动收起已展开分组 (#671, PR #674)
+- **ssh** Windows 与 WSL2 连接 SSH 窗口时改为分块读取前端界面资源并保留原始报错，并合并并发的远端用量统计请求以降低延迟 (#636, #672, PR #686)
+- **wsl** 修复 WSL2 对话中「在文件夹中显示」无法通过 Windows 资源管理器打开对应目录的问题 (#650)
+- **windows** 扩展 Windows 快捷方式扫描至重定向桌面、公共目录与启动目录，卸载恢复时仅移除插件添加的启动参数，同时自动修复外部子智能体唤醒脚本环境 (#547, PR #629, PR #690)
+- **macos** 桌面端不再因继承终端 SSH 环境变量而被误判为 SSH 远端窗口 (PR #663)
+- **subagents** 恢复 OpenAI 兼容供应商的输出 Token 上限字段自动重试，修复部分兼容接口调用报错的问题 (#680, PR #683)
+- **translation** AI 批量摘要翻译中单个并发请求失败时立即中止其余同类请求，并修正标题翻译对泰语、阿拉伯语、希腊语等文字的字符统计 (#681, PR #684)
+- **sync** 修复仅配置自定义外部 ACP 目录时多设备统计误滤除记录、手动刷新阻塞本地导出、窗口切换重连残留，以及 Windows 原地更新清理目录失败的问题 (#682, PR #685)
+- **i18n** 区分中文界面中工作树与会话菜单的易混文案，润色英文界面并补全回退文本与单复数格式 (PR #641, PR #642)
+- **perf** 清理回复计时记录中已失效的页面节点并合并对话区频繁刷新，缓解长时间对话后的卡顿与内存增长 (#678)
 
 ### v2.20.7
 
@@ -621,7 +709,6 @@ sh ./install.sh
 - **v2.15.0 - v2.16.14**：重构分层设置页与跨组搜索；合并 `agy` CLI 用量；新增工作时输入框流光、侧栏运行流光、标题栏快捷浮窗、原生搜索全文检索、文件右键动态「打开方式 >」及法/日/韩/德/西/俄/越/葡/土多语言支持。
 - **v2.10.0 - v2.14.3**：适配 Antigravity 2.32 - 2.35，陆续加入多账号切换、免 TUN 代理、SSH 远端统计、WSL2 支持、应用内校验更新、会话分支与原位编辑。
 
-</details>
 </details>
 
 ---

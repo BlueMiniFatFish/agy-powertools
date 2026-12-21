@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT-Lizenz" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Plattform" />
   </p>
@@ -318,6 +318,97 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 
 ## Changelog
 
+### v2.20.14
+
+**Neue Funktionen**
+- **remote-control** Live-Kontextanzeige, Generierungsgeschwindigkeit, TTFT, Runden-Details in der Übersicht, Aufgabenfortschritt und Sub-Agenten-Statistiken für Remote-Control-Sitzungen (`rc~`) ohne SSH-Einrichtung (#777)
+- **subagents** Aktive und auf Antwort wartende externe Sub-Agenten einzeilig über dem Eingabefeld anzeigen, per Klick direkt öffnen und mit dem Eingabefeld-Leuchtrand koppeln (#772, #778)
+- **context** Neue 400K-Stufe für das Standard-Kontextziel und den Umschalter pro Unterhaltung hinzugefügt (#780)
+- **providers** Isolierte Sitzungs-Header für OpenCode-Go-Anfragen ergänzt, um Anbieter-Ratenlimits zu vermeiden (#527, #783)
+
+**Fehlerbehebungen**
+- **remote-control** Seitenleisten-Leuchtrand, Eingabefeld-Leuchtrand, Hover-Vorschau, Vorabladen, Verzweigen und Entwurfs-Zuordnung bei Remote-Control-IDs (`rc~`) mit Tilde behoben (PR #776)
+- **sidebar** Zeichenaufwand und Status-Caching für Seitenleisten-Leuchtrand und Überwachungsgruppe optimiert, um CPU- und GPU-Last deutlich zu senken (#785)
+- **install** Installation und In-App-Update unter Windows behoben, wenn das Benutzerprofil eine Verzeichnisverbindung zu einem realen Nicht-ASCII-Ordner ist (#779)
+- **wsl** Debug-Port-Erkennung unter WSL2 bei Windows-Benutzernamen mit Nicht-ASCII-Zeichen behoben (PR #781)
+- **i18n** Statische Übersetzungen für „Message from parent agent“ in allen 13 Sprachen korrigiert (#784)
+
+### v2.20.13
+
+**Fehlerbehebungen**
+- **models** Ältere „Gemini 4 X“- und aktuelle „Gemini X“-Modellnamen in Übersicht, Anfragen, Preisen und Filtern zu einem gemeinsamen Eintrag zusammengeführt (#771, PR #775)
+
+### v2.20.12
+
+**Neue Funktionen**
+- **sidebar** Optionalen Bestätigungsdialog vor dem Archivieren von Unterhaltungen oder Projekten hinzugefügt (standardmäßig aus, Fokus standardmäßig auf Abbrechen) (PR #768)
+- **plugins** Delete Guard (zweistufiger Löschschutz für den Turbo-Modus, derzeit Windows x64) im Verzeichnis der Community-Begleiterweiterungen ergänzt (PR #773)
+
+**Fehlerbehebungen**
+- **pricing** Neues Tabellenformat der Google AI Studio Preisseite unterstützt, damit das Aktualisieren der Modellpreise in Stable wieder funktioniert (PR #765)
+- **webdav** Speichern von WebDAV-Passwörtern unter WSL behoben, sodass die Windows-Anmeldeinformationsverwaltung korrekt genutzt wird (#767, PR #769)
+
+<details>
+<summary>v2.20.11 / v2.20.0</summary>
+
+### v2.20.11
+
+**Fehlerbehebungen**
+- **pricing** Unterstützung für Antigravity 2.42.0 Gemini-Modellnamen ohne „4“ sowie integrierte Gemini-Helium-Referenzpreise, wodurch fehlende Kosten und blockierte Kontingentberechnungen behoben werden (#763, PR #762)
+- **routing** Erkennung von Gemini-Anzeigenamen ohne „4“ zusammen mit ihren passenden Antwortmodellen ohne falsche Fremdfamilien-Warnungen (#761, PR #762)
+- **accounts** Übernahme derselben Zuordnung für Free-Tier-Prüfungen und Kontokompatibilität (PR #762)
+- **hooks** Automatische Deaktivierung des Aufwach-Hooks bei abgeschalteten externen Subagenten, um unnötige Node-Starts bei regulären MCP-Aufrufen zu vermeiden (#757)
+- **i18n** Unterstützung der offiziellen mehrsprachigen Antigravity-2.42.0-Labels für Bearbeitungsdauer und das Ausblenden lokaler Rechnernamen in der Seitenleiste
+
+### v2.20.10
+
+**Neue Funktionen**
+- **sidebar** Neue Option (standardmäßig aus) zum Ausblenden des Suffixes „This computer“ bei lokalen Projekten und Chats in der linken Seitenleiste für mehr Titelbreite (PR #755)
+- **plugins** Auto Skill (Erfassen von Stolperfallen und schrittweise Skill-Verwaltung) zum Verzeichnis der Community-Begleiterweiterungen hinzugefügt (PR #727)
+
+**Fehlerbehebungen**
+- **linux** Anpassung an die Umbenennung der Linux-Programmdatei und Desktop-Verknüpfung in `antigravity-app` ab Antigravity 2.42.0, damit Erkennung und Startwiederherstellung weiter funktionieren (#747, PR #754)
+- **preview** Fehler in der Office-Vorschau behoben, wenn Dokumentattribute in Anführungszeichen ein nicht maskiertes `>` enthalten (PR #730)
+- **wsl** Fehlerhafte Zuordnung beim Auslesen von WSL-Laufwerkseinbindungen ohne nachfolgendes Optionstrennzeichen behoben (PR #737)
+- **update** Fehler beim Versionsvergleich behoben, durch den ungültige Versionsangaben als gültige Reihenfolge gewertet wurden (PR #736)
+
+### v2.20.9
+
+**Neue Funktionen**
+- **i18n** Limit für eigene Übersetzungswörterbücher auf 5000 Einträge erhöht und Kürzungswarnung bei Überschreitung ergänzt (#708, PR #711)
+- **plugins** Chat Images (Medien- und Dateiübersicht im Chat mit Vorschau und Nachrichtensprung) zum Verzeichnis für Community-Erweiterungen hinzugefügt (PR #703)
+
+**Fehlerbehebungen**
+- **compat** Eigenständige Hinweiskarte unten rechts im Hauptfenster bei Kompatibilitätsfehlern nach Client-Updates anzeigen, inklusive Update-Prüfung, Ein-Klick-Installation und ausklappbarer Diagnose (#704, PR #710)
+- **update** Fehlgeschlagene Wiederherstellungen hostverwalteter Hintergrunddienste an einen getrennten Prozess mit Wartezeit und Versuchslimit auslagern, um Neustartschleifen und veraltete Rollback-Status zu vermeiden (#693, PR #695)
+- **windows** Bedarfsgerechte Administrator-Übergabe beim Neustart eines erhöht gestarteten Antigravity-Clients unterstützen (#706, PR #707)
+- **native** Bei fehlgeschlagenem lokalem Ressourcenlesen immer blockweise nachladen, Port-Erreichbarkeit in der Diagnose melden und durchgesickerte Umgebungs-Proxys für lokale Loopback-Anfragen umgehen (#649)
+- **accounts** Beim Lesen aus dem Linux-Schlüsselbund bei UTF-8-Dekodierungsfehlern automatisch auf rohe Byte-Anmeldedaten zurückfallen (#701, PR #705)
+- **accounts** Kontingentgruppen des Kontos bei der Modellverfügbarkeitsprüfung berücksichtigen, um Fehleinschätzungen zwischen Gruppen zu beheben (PR #700)
+- **ui** Begleit-Plugin-Panels im rechten Zusatzbereich erkennen und vom benachbarten Tab-Wechsel ausschließen, um unbeabsichtigtes Verdecken zu verhindern (#691, PR #696)
+- **composer** Automatisches Anhängen von eingefügtem Text bis 1 MB als `.txt`-Datei auch in SSH-Remote-Fenstern erlauben (#713, PR #716)
+- **proxy** Mehrere Platzhalter in `*.`-Regeln und Domains mit führendem Punkt in Proxy-Ausnahmen unterstützen (PR #699)
+- **plugins** Aktuelle Einzelrunden-Kontextnutzung und kumulierte Sitzungswerte für Begleit-Erweiterungen getrennt melden (#697, PR #698)
+
+### v2.20.8
+
+**Neue Funktionen**
+- **ui** Zeigt Statistiken pro Antwortrunde (Dauer, Token und Geschwindigkeit) am unteren Rand von `/btw`-Nebengesprächen an (PR #628)
+
+**Fehlerbehebungen**
+- **update** Ermöglicht es dem Hintergrunddienst, bei Inkompatibilität nach einem Client-Upgrade kompatible Updates derselben Hauptversion automatisch zu installieren, inklusive Rate-Limit-Abkühlung und Rollback-Schutz (PR #667)
+- **ui** Verhindert, dass sich das rechte Übersichts-Overlay beim Wechseln schmaler oder geteilter Fenster automatisch öffnet (#654, PR #664)
+- **sidebar** Behebt, dass Änderungen am Projekt-Chatlimit nicht greifen oder in lokalisierten Oberflächen fehlschlagen, und setzt geöffnete Projektgruppen bei Limitänderungen zurück (#671, PR #674)
+- **ssh** Lädt Frontend-Ressourcen über SSH und WSL2 in Blöcken, behält ursprüngliche Fehler bei und bündelt parallele Nutzungsabfragen mit engeren Zeitlimits (#636, #672, PR #686)
+- **wsl** Öffnet WSL2-Pfade über „Im Ordner anzeigen“ zuverlässig im Windows Explorer (#650)
+- **windows** Durchsucht umgeleitete Desktop-, Öffentliche und Autostart-Ordner nach Verknüpfungen, entfernt beim Wiederherstellen nur eigene Startparameter und repariert Subagent-Aufweckskripte (#547, PR #629, PR #690)
+- **macos** Verhindert, dass Desktop-Fenster mit geerbten SSH-Umgebungsvariablen aus dem Terminal als SSH-Remotesitzung eingestuft werden (PR #663)
+- **subagents** Stellt den automatischen Wechsel des Ausgabe-Token-Felds für OpenAI-kompatible Anbieter wieder her, sofern kein Feld fest vorgegeben ist (#680, PR #683)
+- **translation** Bricht parallele Anfragen bei einem Fehler in der KI-Batch-Übersetzung sofort ab und zählt alle Unicode-Buchstaben für thailändische, arabische und griechische Titel (#681, PR #684)
+- **sync** Behebt Filterfehler bei benutzerdefinierten ACP-Ordnern in der Mehrgeräte-Synchronisierung, Cooldown-Probleme beim Aktualisieren, Verbindungs-Wettläufe und Windows-Bereinigungsfehler bei Updates (#682, PR #685)
+- **i18n** Präzisiert missverständliche chinesische Worktree- und Chat-Menüeinträge, überarbeitet englische Texte und korrigiert Fallbacks sowie Pluralformen (PR #641, PR #642)
+- **perf** Gibt verwaiste Zeitmessungs-Elemente frei und bündelt häufige Chat-Ansichtsaktualisierungen gegen Ruckeln und Speicherzuwachs in langen Chats (#678)
+
 ### v2.20.7
 
 **Fehlerbehebungen**
@@ -352,9 +443,6 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 - **usage** Sitzungen neuer Orca-Versionen werden erfasst. Frühere Modellnamen und Nutzungsdetails werden korrekt angezeigt (#583, #598, #599)
 - **translation** Laufende Übersetzungen füllen den geleerten Cache nicht mehr auf (#578)
 - **ui** Stabile Zahlenbreiten in der Fußleiste, korrekte Akzentfarbe in der Seitenleiste und Menüschriftgröße für Statistiken (#569, #596, #601)
-
-<details>
-<summary>v2.20.4 / v2.20.0</summary>
 
 ### v2.20.4
 

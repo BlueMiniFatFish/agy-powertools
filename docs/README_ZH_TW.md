@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.41%2B-0f172a" height="20" alt="Antigravity 2.33-2.41+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,97 @@ sh ./install.sh
 
 ## 更新日誌
 
+### v2.20.14
+
+**新功能**
+- **remote-control** 支援單視窗 Remote Control（`rc~`）對話的即時上下文佔用環、生成速度與首字延遲、概覽輪次明細、任務進度與子智慧體統計，無需額外設定 SSH (#777)
+- **subagents** 外部子智慧體在背景執行或等待回覆時，於輸入框頂部單行欄顯示狀態並支援一鍵檢視即時輸出，開啟輸入框流光時同步維持流光與等待提示色 (#772, #778)
+- **context** 在「上下文目標」預設設定與單對話切換欄新增 400K 檔位 (#780)
+- **providers** 支援 OpenCode Go 請求自動附帶隔離工作階段識別，避免服務商限流攔截 (#527, #783)
+
+**問題修復**
+- **remote-control** 修復 Remote Control（`rc~`）對話因包含波浪號導致側欄流光、輸入框流光、懸停預覽、預載、分支與草稿範圍失效的問題 (PR #776)
+- **sidebar** 最佳化側欄執行中流光與監控分組的繪製開銷與狀態快取，大幅降低背景持續重繪造成的 CPU 與 GPU 佔用 (#785)
+- **install** 修復 Windows 下使用者主目錄為指向中文等實際目錄的目錄聯接時安裝與應用內更新報錯的問題 (#779)
+- **wsl** 修復 WSL2 環境下 Windows 中文使用者名稱導致的除錯連接埠路徑解析失敗 (PR #781)
+- **i18n** 修正全部 13 種語言中「Message from parent agent」的靜態譯文，避免被誤譯 (#784)
+
+### v2.20.13
+
+**問題修復**
+- **models** 將舊版「Gemini 4 X」與新版「Gemini X」合併為同一模型統計、篩選與定價，避免概覽、請求事件與價格表出現重複模型項目 (#771, PR #775)
+
+### v2.20.12
+
+**新功能**
+- **sidebar** 新增封存對話與封存專案前的二次確認對話框選項（預設關閉），預設聚焦「取消」以防誤觸 (PR #768)
+- **plugins** 社群伴生擴充目錄新增 Delete Guard（Turbo 模式雙層防誤刪外掛，目前支援 Windows x64） (PR #773)
+
+**問題修復**
+- **pricing** 適配 Google AI Studio 價格頁面新版表格格式，修復穩定版點擊「重新整理價格」失敗的問題 (PR #765)
+- **webdav** 修復 WSL 環境下儲存 WebDAV 密碼無法呼叫 Windows 認證管理員的問題 (#767, PR #769)
+
+<details>
+<summary>v2.20.11 / v2.20.0</summary>
+
+### v2.20.11
+
+**問題修復**
+- **pricing** 相容 Antigravity 2.42.0 去掉版本號 4 的 Gemini 模型顯示名，並內建 Gemini Helium 官方參考價格，修復費用顯示為空與額度預算無法計算的問題 (#763, PR #762)
+- **routing** 同步識別不含 4 的 Gemini 模型顯示名與對應的實際回傳模型，修復請求紀錄與單輪統計誤報「異族返回」的問題 (#761, PR #762)
+- **accounts** 無 4 版本號的 Gemini 模型同步接入免費帳號切號與可用模型能力判斷 (PR #762)
+- **hooks** 關閉外部子智能體時自動停用喚醒鉤子，避免一般 MCP 工具呼叫額外啟動背景程序 (#757)
+- **i18n** 相容 Antigravity 2.42.0 官方多語系下的「已處理 / 已執行」計時標籤與側欄「這台電腦 / 這部電腦」等本機後綴隱藏
+
+### v2.20.10
+
+**新功能**
+- **sidebar** 新增隱藏左側邊欄中「This computer / 本機」標籤後綴的開關（預設關閉），為本機專案標題留出更多顯示寬度 (PR #755)
+- **plugins** 社群伴生擴充目錄新增 Auto Skill（踩坑沉澱與漸進式 Skill 管理） (PR #727)
+
+**問題修復**
+- **linux** 適配 Antigravity 2.42.0 在 Linux 上將執行檔與桌面入口更名為 `antigravity-app` 的變更，修復更新後無法識別並啟動的問題 (#747, PR #754)
+- **preview** 修復 Office 文件預覽在文件屬性值中包含未跳脫 `>` 字元時解析失敗的問題 (PR #730)
+- **wsl** 修復 WSL 磁碟掛載路徑解析在磁碟機代號後缺少選項分隔符時的誤配問題 (PR #737)
+- **update** 修復版本號比較在遇到無效版本號時可能誤判新舊順序的問題 (PR #736)
+
+### v2.20.9
+
+**新功能**
+- **i18n** 將自訂翻譯詞典上限提高至 5000 條，並在超出上限時顯示截斷提示 (#708, PR #711)
+- **plugins** 社群伴生擴充目錄新增 Chat Images（對話圖片與檔案預覽定位） (PR #703)
+
+**問題修復**
+- **compat** 用戶端升級導致介面不相容時，在主視窗右下角顯示獨立回退提示卡片，支援一鍵檢查更新與折疊檢視診斷詳情 (#704, PR #710)
+- **update** 宿主管理的背景服務原地更新失敗時延後至獨立程序重試並設定退避與重試上限，避免反覆拉起或誤判舊回滾狀態 (#693, PR #695)
+- **windows** 支援以系統管理員權限執行 Antigravity 時的按需提權重啟接力 (#706, PR #707)
+- **native** 本機視窗直接讀取前端資源失敗時統一改用分塊讀取，並在診斷狀態中補充除錯連接埠可達資訊，同時略過外洩至本機回環的環境變數代理 (#649)
+- **accounts** 修復 Linux 金鑰圈讀取遇到字元集解碼異常時憑證讀取失敗的問題，自動回退讀取原始位元組憑證 (#701, PR #705)
+- **accounts** 判斷帳號是否支援目標模型時一併核對帳號額度分組，修復跨分組模型可用性誤判 (PR #700)
+- **ui** 辨識右側輔欄中的伴生外掛面板並排除在相鄰分頁切換之外，避免誤遮擋或切出伴生面板 (#691, PR #696)
+- **composer** SSH 遠端視窗支援將 1 MB 以內的長貼上文字直接轉為 `.txt` 附件插入輸入框 (#713, PR #716)
+- **proxy** 代理略過規則支援包含多個萬用字元的 `*.` 與前導點網域比對 (PR #699)
+- **plugins** 區分單輪最近上下文用量與整段對話累計用量，修正伴生擴充讀取上下文統計時的偏差 (#697, PR #698)
+
+### v2.20.8
+
+**新功能**
+- **ui** 右側 `/btw` 邊聊回覆底部顯示單輪統計資訊（耗時、Token 與速度） (PR #628)
+
+**問題修復**
+- **update** 用戶端升級導致介面不相容時，背景可自動檢查並安裝同大版本相容更新以嘗試自癒，同時避免限流重試與失敗版本循環安裝 (PR #667)
+- **ui** 窄視窗或分割視窗切換時不再自動彈出右側概覽浮層 (#654, PR #664)
+- **sidebar** 修復修改側欄專案預設顯示對話數後不生效及本地化介面定位失敗的問題，調整條數時自動收合已展開分組 (#671, PR #674)
+- **ssh** Windows 與 WSL2 連線 SSH 視窗時改為分塊讀取前端介面資源並保留原始錯誤，同時合併並行遠端用量統計請求以降低延遲 (#636, #672, PR #686)
+- **wsl** 修復 WSL2 對話中「在資料夾中顯示」無法透過 Windows 檔案總管開啟對應目錄的問題 (#650)
+- **windows** 擴展 Windows 捷徑掃描至重新導向桌面、公用目錄與啟動目錄，解除安裝還原時僅移除外掛新增的啟動參數，同時自動修復外部子智能體喚醒腳本環境 (#547, PR #629, PR #690)
+- **macos** 桌面端不再因繼承終端機 SSH 環境變數而被誤判為 SSH 遠端視窗 (PR #663)
+- **subagents** 恢復 OpenAI 相容供應商的輸出 Token 上限欄位自動重試，修復部分相容介面呼叫報錯的問題 (#680, PR #683)
+- **translation** AI 批次摘要翻譯中單一並行請求失敗時立即中止其餘同類請求，並修正標題翻譯對泰語、阿拉伯語、希臘語等文字的字元統計 (#681, PR #684)
+- **sync** 修復僅設定自訂外部 ACP 目錄時多裝置統計誤濾除紀錄、手動重新整理阻塞本地匯出、視窗切換重連殘留，以及 Windows 原地更新清理目錄失敗的問題 (#682, PR #685)
+- **i18n** 區分中文介面中工作樹與對話選單的易混文案，潤飾英文介面並補全回退文字與單複數格式 (PR #641, PR #642)
+- **perf** 清理回覆計時紀錄中已失效的頁面節點並合併對話區頻繁重新整理，緩解長時間對話後的卡頓與記憶體增長 (#678)
+
 ### v2.20.7
 
 **問題修復**
@@ -352,9 +443,6 @@ sh ./install.sh
 - **usage** 補齊新版 Orca 的對話統計，修正歷史模型名稱和用量明細更新 (#583, #598, #599)
 - **translation** 清除翻譯快取後，先前發出的請求不再寫回舊譯文 (#578)
 - **ui** 修正底欄數字跳動和側欄流光未跟隨主題色的問題，統計視窗字級與原生選單一致 (#569, #596, #601)
-
-<details>
-<summary>v2.20.4 / v2.20.0</summary>
 
 ### v2.20.4
 
