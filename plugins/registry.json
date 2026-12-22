@@ -149,6 +149,24 @@
       },
       "legacyCompatible": false,
       "recommendedNaming": "agy-powertools-mods-*"
+    },
+    {
+      "id": "agy-powertools-mods-command-guard",
+      "name": "agy-powertools-mods-command-guard",
+      "author": "CudtMFrag",
+      "repoUrl": "https://github.com/CudtMFrag/agy-powertools-mods-command-guard",
+      "releasesUrl": "https://github.com/CudtMFrag/agy-powertools-mods-command-guard/releases",
+      "category": "extension",
+      "summary": {
+        "zh-CN": "零依赖 run_command 防伪睡死守卫：通过 PreToolUse Hook 自动兜底并钳制 NotificationTimeoutSeconds（默认 60s / 构建 120s / 上限 120s），避免后台命令长时间静默卡死。",
+        "en": "Zero-dependency run_command hang guard: PreToolUse hook that injects and bounds NotificationTimeoutSeconds (60s default, 120s for builds, 120s cap) to prevent silent background stalls."
+      },
+      "riskNote": {
+        "zh-CN": "社区独立维护。仅注册匹配 run_command 的 PreToolUse Hook（只改写 NotificationTimeoutSeconds 参数，不阻断命令、异常 fail-open）；仅只读自身 plugin_data/config.json，零网络访问，不读取会话日志或凭据，不修改 app.asar 或 Powertools 本体。",
+        "en": "Community-maintained companion mod. Registers a single PreToolUse hook matching run_command (overwrites NotificationTimeoutSeconds only, never blocks commands, fail-open on errors). Reads only its own plugin_data/config.json; zero network requests, no transcript/credential access, never touches app.asar or Powertools."
+      },
+      "legacyCompatible": false,
+      "recommendedNaming": "agy-powertools-mods-*"
     }
   ]
 }
