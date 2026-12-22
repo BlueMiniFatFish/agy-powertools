@@ -318,6 +318,11 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 
 ## Changelog
 
+### v2.20.17
+
+**Fehlerbehebungen**
+- **overview** Aktives Wochenzeitfenster beim Aktualisieren des Kontingents stabil gehalten, sodass die Übersicht nicht mehr zwischen Tages- und Wochenverbrauch flackert
+
 ### v2.20.16
 
 **Neue Funktionen**
@@ -338,6 +343,9 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 **Fehlerbehebungen**
 - **codex** Fehlerhafte `(+0 -0)`-Anzeige bei Dateiänderungen durch Codex-Sub-Agenten behoben: echte hinzugefügte/entfernte Zeilen und Diffs werden aus lokalen Sitzungsprotokollen gelesen, ohne Werte wird stattdessen die Änderungsart angezeigt
 
+<details>
+<summary>v2.20.14 / v2.20.0</summary>
+
 ### v2.20.14
 
 **Neue Funktionen**
@@ -352,9 +360,6 @@ Die folgenden Erweiterungen werden unabhängig von Community-Autoren gepflegt un
 - **install** Installation und In-App-Update unter Windows behoben, wenn das Benutzerprofil eine Verzeichnisverbindung zu einem realen Nicht-ASCII-Ordner ist (#779)
 - **wsl** Debug-Port-Erkennung unter WSL2 bei Windows-Benutzernamen mit Nicht-ASCII-Zeichen behoben (PR #781)
 - **i18n** Statische Übersetzungen für „Message from parent agent“ in allen 13 Sprachen korrigiert (#784)
-
-<details>
-<summary>v2.20.13 / v2.20.0</summary>
 
 ### v2.20.13
 

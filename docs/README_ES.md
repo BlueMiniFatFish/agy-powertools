@@ -318,6 +318,11 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.17
+
+**Correcciones**
+- **overview** Se mantiene estable el rango semanal activo al actualizar la cuota para evitar que la vista general parpadee entre el uso de hoy y el de toda la semana
+
 ### v2.20.16
 
 **Novedades**
@@ -338,6 +343,9 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 **Correcciones**
 - **codex** Corregido el aviso `(+0 -0)` en ediciones de archivos del subagente Codex recuperando el conteo real de líneas y el diff desde los registros locales de sesión, mostrando el tipo de cambio cuando no haya conteo disponible
 
+<details>
+<summary>v2.20.14 / v2.20.0</summary>
+
 ### v2.20.14
 
 **Novedades**
@@ -352,9 +360,6 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **install** Permitir instalar y actualizar en Windows cuando el perfil de usuario es una unión o enlace simbólico a una carpeta real con caracteres no ASCII (#779)
 - **wsl** Corregir la detección del puerto de depuración en WSL2 cuando el nombre de usuario de Windows contiene caracteres no ASCII (PR #781)
 - **i18n** Corregir la traducción estática de «Message from parent agent» en los 13 idiomas (#784)
-
-<details>
-<summary>v2.20.13 / v2.20.0</summary>
 
 ### v2.20.13
 

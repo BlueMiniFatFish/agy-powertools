@@ -318,6 +318,11 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
+### v2.20.17
+
+**Bug Fixes**
+- **overview** Keep the active weekly cycle window steady during quota refreshes so the Overview page no longer flickers between today's usage and the full weekly range
+
 ### v2.20.16
 
 **Features**
@@ -338,6 +343,9 @@ The extensions below are maintained and published independently by community aut
 **Bug Fixes**
 - **codex** Fix Codex external subagent file edits showing `(+0 -0)` by recovering actual added/removed line counts and diffs from local session logs, and show the change kind instead of fabricating `(+0 -0)` when counts are unavailable
 
+<details>
+<summary>v2.20.14 / v2.20.0</summary>
+
 ### v2.20.14
 
 **Features**
@@ -352,9 +360,6 @@ The extensions below are maintained and published independently by community aut
 - **install** Allow installing and updating on Windows when the user profile path is a directory junction or symlink pointing to a real non-ASCII home folder (#779)
 - **wsl** Fix WSL2 debug port discovery failing when the Windows username contains non-ASCII characters (PR #781)
 - **i18n** Add accurate static translations for "Message from parent agent" across all 13 languages (#784)
-
-<details>
-<summary>v2.20.13 / v2.20.0</summary>
 
 ### v2.20.13
 
