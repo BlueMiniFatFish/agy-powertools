@@ -318,6 +318,21 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
+### v2.20.16
+
+**Features**
+- **plugins** Add Project Style (per-project gradients, icons, and unread badges, PR #791) and Command Hang Guard (bounds background command notification timeouts to prevent silent stalls, PR #808) to the community companion extension directory
+
+**Bug Fixes**
+- **settings** Hoist the shared Translation Engine and Target Language controls to the top of the Translation group, removing duplicate dropdowns from the three sub-panels and hiding the empty title drawer under non-AI engines (#807)
+- **quota** Prevent slight upstream reset-time drift within the same cycle from miscalculating the weekly quota cycle start time
+- **accounts** Support Antigravity 2.40 unified login token files so multi-account switching and Remote-SSH quota lookup stay functional (#655)
+- **sidebar** Suppress stale running states from finished conversations and leftover subagents so sidebar running beams and badges do not stay stuck (PR #792)
+- **sidebar** Retry applying the per-project visible conversation limit when the sidebar mounts late after startup (#800, PR #804)
+- **providers** Raise the custom provider API key limit from 512 to 8192 characters and log a warning when skipping invalid stored entries (#801, PR #802)
+- **intent** Increase the output token budget for Gemini reasoning models in composer intent prediction so internal thinking does not leave empty suggestions (#795, PR #796)
+- **macos** Detect renamed or repackaged Antigravity app bundles by app identifier rather than filename alone (PR #786)
+
 ### v2.20.15
 
 **Bug Fixes**
@@ -338,13 +353,13 @@ The extensions below are maintained and published independently by community aut
 - **wsl** Fix WSL2 debug port discovery failing when the Windows username contains non-ASCII characters (PR #781)
 - **i18n** Add accurate static translations for "Message from parent agent" across all 13 languages (#784)
 
+<details>
+<summary>v2.20.13 / v2.20.0</summary>
+
 ### v2.20.13
 
 **Bug Fixes**
 - **models** Merge legacy "Gemini 4 X" and current "Gemini X" model names into one canonical entry across Overview, Requests, Pricing, and filters (#771, PR #775)
-
-<details>
-<summary>v2.20.12 / v2.20.0</summary>
 
 ### v2.20.12
 
