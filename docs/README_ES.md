@@ -318,6 +318,12 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 ## Registro de cambios
 
+### v2.20.19
+
+**Correcciones**
+- **translate** Se corrige la retraducción completa de los bloques de razonamiento al terminar. Los párrafos ya traducidos se conservan y solo se traducen los que faltan (#822)
+- **remote-control** Se corrige la falta de contexto, velocidad y uso en conversaciones largas de Remote Control. En conversaciones extremadamente largas aún pueden no mostrarse (PR #810)
+
 ### v2.20.18
 
 **Correcciones**
@@ -328,6 +334,9 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 
 **Correcciones**
 - **overview** Se mantiene estable el rango semanal activo al actualizar la cuota para evitar que la vista general parpadee entre el uso de hoy y el de toda la semana
+
+<details>
+<summary>v2.20.16 / v2.20.0</summary>
 
 ### v2.20.16
 
@@ -343,9 +352,6 @@ Las extensiones siguientes son mantenidas y publicadas de forma independiente po
 - **providers** Ampliado el límite de longitud de claves API personalizadas de 512 a 8192 caracteres con aviso al omitir entradas guardadas no válidas (#801, PR #802)
 - **intent** Aumentado el límite de tokens de salida para modelos de razonamiento Gemini en la predicción de intención para evitar sugerencias vacías (#795, PR #796)
 - **macos** Reconocimiento de aplicaciones Antigravity renombradas o reempaquetadas mediante su identificador de aplicación y no solo por el nombre del archivo (PR #786)
-
-<details>
-<summary>v2.20.15 / v2.20.0</summary>
 
 ### v2.20.15
 

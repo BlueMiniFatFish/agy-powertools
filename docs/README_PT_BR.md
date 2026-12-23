@@ -318,6 +318,12 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 
 ## Registro de alterações
 
+### v2.20.19
+
+**Correções**
+- **translate** Correção da retradução completa dos blocos de raciocínio após o término. Os parágrafos já traduzidos são mantidos e apenas os que faltam são traduzidos (#822)
+- **remote-control** Correção da ausência de contexto, velocidade e uso em conversas longas do Remote Control. Em conversas extremamente longas, eles ainda podem não aparecer (PR #810)
+
 ### v2.20.18
 
 **Correções**
@@ -328,6 +334,9 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 
 **Correções**
 - **overview** Mantém estável a janela semanal ativa durante a atualização de cota para evitar que a página Visão geral pisque entre o uso de hoje e o da semana inteira
+
+<details>
+<summary>v2.20.16 / v2.20.0</summary>
 
 ### v2.20.16
 
@@ -343,9 +352,6 @@ As extensões abaixo são mantidas e publicadas de forma independente por autore
 - **providers** Aumentado o limite de tamanho da chave de API de provedores personalizados de 512 para 8192 caracteres, com aviso ao ignorar registros inválidos (#801, PR #802)
 - **intent** Aumentado o orçamento de tokens de saída para modelos de raciocínio Gemini na previsão de entrada, evitando sugestões vazias (#795, PR #796)
 - **macos** Detecção de pacotes Antigravity.app renomeados ou reempacotados pelo identificador do aplicativo em vez de apenas pelo nome do arquivo (PR #786)
-
-<details>
-<summary>v2.20.15 / v2.20.0</summary>
 
 ### v2.20.15
 
