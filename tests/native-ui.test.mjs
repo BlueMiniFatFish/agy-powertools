@@ -15761,9 +15761,9 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
       await new Promise(resolve => setImmediate(resolve));
     };
     await flush();
-    const tick = async (ms = 0, running = false) => {
+    const tick = async (ms = 0, running = false, turn = {}) => {
       fakeNow += ms;
-      execState = { conversationId: 'conv-qgroup', status: running ? 2 : 1, notFullyIdle: false };
+      execState = { conversationId: 'conv-qgroup', status: running ? 2 : 1, notFullyIdle: false, ...turn };
       findInterval(2000).cb();
       await flush();
     };
@@ -15868,6 +15868,55 @@ test('Issue #250: autoSwitchQuotaGroup filters both 5% forced verification and d
     const accountB = await createHarness({ autoSwitchQuotaGroup: 'active', model, geminiFrac: 0.8, claudeFrac: 0 });
     assert.deepEqual(accountA.candidateCalls, [{ depletedGroupKey: 'gemini', activeModel: model, autoSwitchQuotaGroup: 'active' }]);
     assert.deepEqual(accountB.candidateCalls, []);
+  });
+
+  await t.test('Issue #833: a turn refused for quota switches accounts although a little quota is still reported', async () => {
+    const reached = { errorText: 'RESOURCE_EXHAUSTED (code 429): Individual quota reached. Resets in 2h13m5s.' };
+    const forced = quota => quota.quotaCalls.filter(call => call.forceRefresh === true).length;
+
+    // The turn starts at 40% and the server refuses it at 0.88%, with no earlier low reading.
+    const quota = await createHarness({ model: 'Orchestrator (Neon)', autoSwitchQuotaGroup: 'active', geminiFrac: 0.4 });
+    await quota.tick(1000, true, { turnStartStepIndex: 4 });
+    quota.setQuotas({ gemini: 0.0088 });
+    await quota.tick(1000, false, { turnStartStepIndex: 4, live: reached });
+    assert.equal(forced(quota), 1);
+    assert.deepEqual(quota.candidateCalls, [{ depletedGroupKey: 'gemini', activeModel: 'Orchestrator (Neon)', autoSwitchQuotaGroup: 'active' }]);
+    assert.ok(quota.banner());
+    for (let i = 0; i < 6; i++) quota.countdownTick();
+    await quota.flush();
+    assert.equal(quota.switchCalls.length, 1);
+
+    // A turn refused between two polls is never seen running.
+    const fast = await createHarness({ geminiFrac: 0.03 });
+    await fast.tick(1000, false, { turnStartStepIndex: 4 });
+    await fast.tick(1000, false, { turnStartStepIndex: 6, live: { genError: 'You have exhausted your capacity on this model. Resets in 3h.' } });
+    assert.equal(fast.candidateCalls.length, 1);
+
+    // Low quota without an error, a refusal with plenty of quota, another kind of error, and an old failed turn do not switch.
+    for (const [geminiFrac, turns] of [
+      [0.03, [[true, { turnStartStepIndex: 4 }], [false, { turnStartStepIndex: 4 }]]],
+      [0.4, [[true, { turnStartStepIndex: 4 }], [false, { turnStartStepIndex: 4, live: reached }]]],
+      [0.03, [[true, { turnStartStepIndex: 4 }], [false, { turnStartStepIndex: 4, live: { errorText: 'code 429: Too many requests' } }]]],
+      [0.03, [[false, { turnStartStepIndex: 4, live: reached }], [false, { turnStartStepIndex: 4, live: reached }]]]
+    ]) {
+      const idle = await createHarness({ geminiFrac });
+      for (const [running, turn] of turns) await idle.tick(1000, running, turn);
+      assert.deepEqual(idle.candidateCalls, []);
+      assert.equal(idle.banner(), undefined);
+    }
+
+    // Once a later turn succeeds, the earlier refusal no longer counts.
+    const recovered = await createHarness({ geminiFrac: 0.03 });
+    await recovered.tick(1000, true, { turnStartStepIndex: 4 });
+    await recovered.tick(1000, false, { turnStartStepIndex: 4, live: reached });
+    assert.equal(recovered.candidateCalls.length, 1);
+    await recovered.tick(1000, true, { turnStartStepIndex: 6 });
+    await recovered.tick(1000, false, { turnStartStepIndex: 6 });
+    await recovered.tick(65_000, false, { turnStartStepIndex: 6 });
+    assert.equal(recovered.candidateCalls.length, 1);
+    for (let i = 0; i < 6; i++) recovered.countdownTick();
+    await recovered.flush();
+    assert.deepEqual(recovered.switchCalls, []);
   });
 
   await t.test('active mode uses a single quota group when no model is selected', async () => {
