@@ -2836,6 +2836,8 @@ test('codexStyle injects Codex 122x122 attachment CSS, toggles DOM attribute, an
   assert.ok(css.includes('html[data-agy-codex-composer-media] .surface-composer-card [data-testid="input-attachment"]:has(img) [data-testid="input-attachment-open"]{display:block;width:122px;height:122px;border-radius:12px'));
   assert.ok(css.includes('[data-testid="side-question-tab-composer"] .surface-composer-card [data-testid="input-attachment"]:has(img) [data-testid="input-attachment-open"]{width:88px;height:88px;border-radius:10px}'));
   assert.ok(css.includes('[data-testid="input-attachment-remove"]::before{content:\'\';position:absolute;inset:-6px}'));
+  assert.ok(css.includes('background:#AFAFAF;color:#212121;box-shadow:0 1px 3px rgba(0,0,0,.32)'));
+  assert.ok(css.includes('[data-testid="input-attachment-remove"] :is(svg,.google-symbols){width:12px;height:12px;color:inherit!important;fill:currentColor!important}'));
 
   await capturedEnv.change({ codexStyle: false });
   assert.equal(p.document.documentElement.hasAttribute('data-agy-codex-composer-media'), false);

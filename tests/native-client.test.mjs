@@ -1603,6 +1603,161 @@ test('native-bindings resolves imageCompress and hdImages passes unlimited uncom
   assert.equal(unmountedCtx.imgCompressNative, origCompress);
 });
 
+test('hdImages restores staged pending media when payload is stripped, handles retry, startCascade, mid-draft toggle, and multi-instance services', async () => {
+  const sendCalls1 = [];
+  const sendCalls2 = [];
+  const startCalls1 = [];
+  const deleteCalls1 = [];
+  let failOnce = true;
+
+  const origSend1 = async payload => {
+    sendCalls1.push(payload);
+    if (failOnce) {
+      failOnce = false;
+      throw new Error('transient network error');
+    }
+    return { ok: true };
+  };
+  const origStart1 = async payload => {
+    startCalls1.push(payload);
+    return { cascadeId: 'new-1' };
+  };
+  const origSave1 = async () => ({ uri: 'file:///tmp/real_saved.jpg' });
+  const origDel1 = async req => {
+    deleteCalls1.push(req);
+    return { success: true };
+  };
+  const svc1 = {
+    forkConversation() {},
+    sendUserCascadeMessage: origSend1,
+    startCascade: origStart1,
+    saveMediaAsArtifact: origSave1,
+    deleteMediaArtifact: origDel1
+  };
+
+  const origSend2 = async payload => {
+    sendCalls2.push(payload);
+    return { ok: true };
+  };
+  const origSave2 = async () => ({ uri: 'file:///tmp/real_saved_2.jpg' });
+  const svc2 = {
+    forkConversation() {},
+    sendUserCascadeMessage: origSend2,
+    saveMediaAsArtifact: origSave2
+  };
+
+  let activeSvc = svc1;
+  const element = {
+    get '__reactFiber$fixture'() {
+      return { tag: 10, type: {}, memoizedProps: { value: activeSvc }, return: null };
+    }
+  };
+  const context = vm.createContext({
+    document: { querySelector: () => element },
+    __agyNativeBindings: { names: { resolve: 'sjc', segment: 'Yyc', menu: 'lHc' } },
+    sjc: () => ({}),
+    Yyc: arg => arg,
+    I: { CascadeConfigSchema: 'cascade', MediaCompressionConfigSchema: 'mediaCompression' },
+    tc: (_, v) => structuredClone(v),
+    Wb: (schema, v) => ({ schema, ...v })
+  });
+  vm.runInContext(readFileSync(new URL('../lib/native-client.js', import.meta.url), 'utf8'), context);
+  const adapter = context.__agyNativeAdapter;
+  adapter.setHdImages(true);
+
+  const jpegBytes = new Uint8Array([255, 216, 255, 224, 1, 2, 3, 4]);
+  const thumbBytes = new Uint8Array([9, 8, 7]);
+  const staged1 = await svc1.saveMediaAsArtifact({
+    media: {
+      mimeType: 'image/jpeg',
+      uri: '',
+      description: 'live-shot.jpg',
+      thumbnail: thumbBytes,
+      payload: { case: 'inlineData', value: jpegBytes }
+    }
+  });
+  assert.match(staged1.uri, /^powertools:\/\/tempmediaStorage\/pending-/);
+  // Mutating caller's buffer after staging must not corrupt cached snapshot
+  jpegBytes[0] = 0;
+
+  // Simulate Antigravity 2.42 dropping payload.inlineData after saveMediaAsArtifact returned a URI
+  const protoMedia = { $typeName: 'exa.codeium_common_pb.Media' };
+  const strippedItem = Object.assign(Object.create(protoMedia), {
+    mimeType: 'image/jpeg',
+    uri: staged1.uri
+  });
+
+  // First send fails -> staged entry must remain available for retry
+  await assert.rejects(() => svc1.sendUserCascadeMessage({ cascadeId: 'c1', media: [strippedItem] }), /transient network error/);
+  assert.equal(sendCalls1.length, 1);
+  assert.equal(sendCalls1[0].media[0].uri, '');
+  assert.equal(sendCalls1[0].media[0].$typeName, 'exa.codeium_common_pb.Media');
+  assert.equal(sendCalls1[0].media[0].description, 'live-shot.jpg');
+  assert.deepEqual(Array.from(sendCalls1[0].media[0].payload.value), [255, 216, 255, 224, 1, 2, 3, 4]);
+  assert.deepEqual(Array.from(sendCalls1[0].media[0].thumbnail), [9, 8, 7]);
+
+  // Retry succeeds and clears staged entry
+  await svc1.sendUserCascadeMessage({ cascadeId: 'c1', media: [strippedItem] });
+  assert.equal(sendCalls1.length, 2);
+  assert.equal(sendCalls1[1].media[0].uri, '');
+  assert.deepEqual(Array.from(sendCalls1[1].media[0].payload.value), [255, 216, 255, 224, 1, 2, 3, 4]);
+
+  // After success, stage is cleared so replaying the old stripped item will NOT invent stale bytes
+  await svc1.sendUserCascadeMessage({ cascadeId: 'c1', media: [strippedItem] });
+  assert.equal(sendCalls1[2].media[0].uri, staged1.uri);
+  assert.equal(sendCalls1[2].media[0].payload, undefined);
+
+  // startCascade restores staged bytes even with codexComposerMedia disabled
+  const gifBytes = new Uint8Array([71, 73, 70, 56, 57, 97]);
+  const stagedStart = await svc1.saveMediaAsArtifact({
+    media: { mimeType: 'image/gif', uri: '', payload: { case: 'inlineData', value: gifBytes } }
+  });
+  await svc1.startCascade({ media: [{ mimeType: 'image/gif', uri: stagedStart.uri }] });
+  assert.equal(startCalls1.length, 1);
+  assert.equal(startCalls1[0].media[0].uri, '');
+  assert.deepEqual(Array.from(startCalls1[0].media[0].payload.value), [71, 73, 70, 56, 57, 97]);
+
+  // Turning hdImages off mid-draft still restores & strips an already-staged pending URI
+  const stagedMid = await svc1.saveMediaAsArtifact({
+    media: { mimeType: 'image/png', uri: '', payload: { case: 'inlineData', value: new Uint8Array([137, 80, 78, 71]) } }
+  });
+  adapter.setHdImages(false);
+  await svc1.sendUserCascadeMessage({ cascadeId: 'c1', media: [{ uri: stagedMid.uri }] });
+  assert.equal(sendCalls1[3].media[0].uri, '');
+  assert.equal(sendCalls1[3].media[0].mimeType, 'image/png');
+  assert.deepEqual(Array.from(sendCalls1[3].media[0].payload.value), [137, 80, 78, 71]);
+  adapter.setHdImages(true);
+
+  // deleteMediaArtifact drops staged bytes
+  const stagedDel = await svc1.saveMediaAsArtifact({
+    media: { mimeType: 'image/webp', uri: '', payload: { case: 'inlineData', value: new Uint8Array([82, 73, 70, 70]) } }
+  });
+  await svc1.deleteMediaArtifact({ uri: stagedDel.uri });
+  await svc1.sendUserCascadeMessage({ cascadeId: 'c1', media: [{ mimeType: 'image/webp', uri: stagedDel.uri }] });
+  assert.equal(sendCalls1[4].media[0].uri, stagedDel.uri);
+  assert.equal(deleteCalls1.length, 0);
+
+  // Second mounted service instance gets wrapped automatically with its own original send
+  activeSvc = svc2;
+  adapter.ensureRequestHook(element);
+  const staged2 = await svc2.saveMediaAsArtifact({
+    media: { mimeType: 'image/jpeg', uri: '', payload: { case: 'inlineData', value: new Uint8Array([1, 3, 5, 7]) } }
+  });
+  await svc2.sendUserCascadeMessage({ cascadeId: 'c2', media: [{ mimeType: 'image/jpeg', uri: staged2.uri }] });
+  assert.equal(sendCalls2.length, 1);
+  assert.equal(sendCalls2[0].media[0].uri, '');
+  assert.deepEqual(Array.from(sendCalls2[0].media[0].payload.value), [1, 3, 5, 7]);
+
+  // dispose restores BOTH svc1 and svc2 cleanly
+  adapter.dispose();
+  assert.equal(svc1.sendUserCascadeMessage, origSend1);
+  assert.equal(svc1.startCascade, origStart1);
+  assert.equal(svc1.saveMediaAsArtifact, origSave1);
+  assert.equal(svc1.deleteMediaArtifact, origDel1);
+  assert.equal(svc2.sendUserCascadeMessage, origSend2);
+  assert.equal(svc2.saveMediaAsArtifact, origSave2);
+});
+
 test('setSidebarProjectLimit controls per-project visible rows, supports show-all, and restores cleanly',()=>{
   const nativeFlat=args=>{
     const out=[];
