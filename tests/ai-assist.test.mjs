@@ -178,6 +178,37 @@ test('OpenCode Go session IDs stay on HTTPS generation endpoints through redirec
   }
 });
 
+test('CommandCode gets one stable session ID per conversation, only on its own generation endpoints (#839)', async () => {
+  const baseUrl = 'https://api.commandcode.ai/provider/v1';
+  const calls = [];
+  const request = {
+    protocol: 'openai', baseUrl, model: 'test', apiKey: 'test-key', prompt: 'Test', conversationId: 'private-conversation-id',
+    fetcher: async (url, init) => {
+      const headers = new Headers(init.headers);
+      calls.push([url, headers.get('commandcode-session-id'), headers.has('x-opencode-session')]);
+      return makeJsonResponse(url.endsWith('/messages')
+        ? { content: [{ type: 'text', text: 'OK' }] }
+        : { choices: [{ message: { content: 'OK' } }], output_text: 'OK', data: [{ id: 'test' }] });
+    }
+  };
+  await completeText(request);
+  await streamText({ ...request, prompt: 'Second turn' });
+  await completeText({ ...request, protocol: 'openai-responses' });
+  await completeText({ ...request, protocol: 'anthropic' });
+  assert.deepEqual(calls.map(call => call[0].slice(baseUrl.length)), ['/chat/completions', '/chat/completions', '/responses', '/messages']);
+  assert.match(calls[0][1], /^ses_[a-f0-9]{32}$/);
+  assert.ok(calls.every(call => call[1] === calls[0][1] && call[2] === false));
+
+  await completeText({ ...request, conversationId: 'other-conversation' });
+  assert.match(calls.at(-1)[1], /^ses_[a-f0-9]{32}$/);
+  assert.notEqual(calls.at(-1)[1], calls[0][1]);
+
+  await listModels(request);
+  assert.equal(calls.at(-1)[1], null);
+  await completeText({ ...request, baseUrl: 'https://api.commandcode.ai.example.net/provider/v1' });
+  assert.equal(calls.at(-1)[1], null);
+});
+
 test('temperature negative cache is scoped, expires, clears and requires a successful retry', async t => {
   const base = { provider: 'openai', baseUrl: 'https://relay.example.com/v1', model: 'o3-mini', apiKey: 'test-key', prompt: 'Run', temperature: 0.3 };
   const success = () => makeJsonResponse({ choices: [{ message: { content: 'Done' } }] });
@@ -254,7 +285,7 @@ test('OpenAI prompt caching is restricted to official endpoints and falls back o
 test('intent prediction raises reasoning-model token limits and switches off Gemini Flash thinking', async () => {
   const predictor = createIntentPredictor();
   const payloads = [];
-  for (const [provider, model] of [['openai', 'o3-mini'], ['openai', 'gpt-4.1-mini'], ['gemini', 'models/gemini-2.5-flash']]) {
+  for (const [provider, model] of [['openai', 'o3-mini'], ['openai', 'gpt-4.1-mini'], ['gemini', 'models/gemini-2.5-flash'], ['gemini', 'gemini-4-helium'], ['gemini', 'gemini-helium'], ['gemini', 'gemini-3.1-pro'], ['gemini', 'gemini-2.5-pro'], ['gemini', 'gemini-2.0-flash']]) {
     const result = await predictor.predict({
       conversationId: 'reasoning-limits', turnId: model, language: 'en',
       turns: [{ user: 'Build the backend.', assistant: 'The backend is ready.' }],
@@ -272,6 +303,7 @@ test('intent prediction raises reasoning-model token limits and switches off Gem
   assert.equal(payloads[0].max_tokens, 1024);
   assert.equal(payloads[1].max_tokens, 256);
   assert.deepEqual(payloads[2].generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  assert.deepEqual(payloads.slice(3).map(p => p.generationConfig.maxOutputTokens), [1024, 1024, 1024, 1024, 256]);
 });
 
 function makeWebStreamResponse(chunks, { status = 200, contentType = 'text/event-stream' } = {}) {
@@ -1245,6 +1277,82 @@ test('parseModelRef, formatModelRef, and createAiProvidersStore manage CRUD, val
     assert.equal(removeMissing.ok, true);
     assert.equal(removeMissing.removed, false);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('provider store accepts API keys up to 8192 chars and warns without leaking secrets on skipped entries (#801)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agy-provider-key-limit-'));
+  const origWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const store = createAiProvidersStore(dir);
+    const key1024 = 'eyJ' + 'a'.repeat(1021);
+    const key8192 = 'sk-' + 'b'.repeat(8189);
+    const key8193 = 'sk-' + 'c'.repeat(8190);
+
+    const saved1024 = store.upsert({
+      name: 'JWT Gateway',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com/v1',
+      apiKey: key1024
+    });
+    assert.equal(saved1024.ok, true);
+    assert.equal(saved1024.provider.apiKey.length, 1024);
+
+    const saved8192 = store.upsert({
+      name: 'Max Key Gateway',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com/v1',
+      apiKey: key8192
+    });
+    assert.equal(saved8192.ok, true);
+    assert.equal(saved8192.provider.apiKey.length, 8192);
+
+    const reloaded = createAiProvidersStore(dir);
+    assert.equal(reloaded.get(saved1024.provider.id)?.apiKey, key1024);
+    assert.equal(reloaded.get(saved8192.provider.id)?.apiKey, key8192);
+
+    const rejected = reloaded.upsert({
+      name: 'Too Long Gateway',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com/v1',
+      apiKey: key8193
+    });
+    assert.equal(rejected.ok, false);
+    assert.equal(rejected.code, 'invalid-api-key');
+    assert.match(rejected.error, /8192/);
+
+    // Hand-write an entry with a 9000-char secret key and confirm it is skipped with one redacted warning
+    const secretMarker = 'SECRET_JWT_PAYLOAD_DO_NOT_LOG';
+    const oversizedKey = `${secretMarker}_${'x'.repeat(9000 - secretMarker.length - 1)}`;
+    const filePath = join(dir, 'ai-providers.json');
+    const existing = JSON.parse(readFileSync(filePath, 'utf8'));
+    existing.providers.push({
+      id: 'prov_oversized',
+      name: 'Legacy Oversized',
+      protocol: 'openai',
+      baseUrl: 'https://relay.example.com/v1',
+      apiKey: oversizedKey,
+      models: ['gpt-4o-mini'],
+      createdAt: 1,
+      updatedAt: 1
+    });
+    writeFileSync(filePath, JSON.stringify(existing, null, 2));
+
+    const warnStore = createAiProvidersStore(dir);
+    const firstList = warnStore.list();
+    const secondList = warnStore.list();
+    assert.equal(firstList.some(p => p.id === 'prov_oversized'), false);
+    assert.equal(secondList.some(p => p.id === 'prov_oversized'), false);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /prov_oversized/);
+    assert.match(warnings[0], /api-key-too-long/);
+    assert.equal(warnings[0].includes(secretMarker), false);
+    assert.equal(warnings[0].includes(oversizedKey.slice(0, 16)), false);
+  } finally {
+    console.warn = origWarn;
     rmSync(dir, { recursive: true, force: true });
   }
 });

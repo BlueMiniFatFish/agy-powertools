@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,64 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 
 ## Lịch sử phiên bản
 
+### v2.20.21
+
+**Sửa lỗi**
+- **accounts** Sửa lỗi không tự động chuyển tài khoản khi hạn mức đã hết nhưng vẫn hiển thị còn một ít. Nay có thể tìm được tài khoản phù hợp cho Orchestrator (Neon / Carbon) và mô hình của nhà cung cấp tùy chỉnh, đồng thời bỏ qua tài khoản không có mô hình hiện tại (#833)
+- **auto-allow** Sửa lỗi tự động cho phép yêu cầu quyền không hoạt động khi Antigravity dùng giao diện riêng không phải tiếng Anh (#840)
+- **providers** Sửa lỗi yêu cầu tới CommandCode bị từ chối vì thiếu mã phiên (#839)
+- **updates** Hoãn cập nhật tự động khi tác nhân phụ bên ngoài đang chạy để không làm gián đoạn công việc (PR #844)
+- **install** Sửa lỗi cài đặt và cập nhật thất bại khi `.gemini` nằm trên ổ đĩa exFAT (#843)
+- **git** Sửa lỗi nhánh trùng tên với thẻ hiển thị sai trong danh sách ở khung nhập và không chuyển được (PR #834)
+
+### v2.20.20
+
+**Sửa lỗi**
+- **prompt-enhance** Sửa lỗi cải thiện câu lệnh làm mất tham chiếu `@tệp` và lệnh gạch chéo. Câu hỏi vẫn là câu hỏi, không biến thành yêu cầu sửa mã
+- **overview** Sửa lỗi bảng tổng quan biến mất sau khi di chuyển cửa sổ giữa các màn hình có tỷ lệ hiển thị khác nhau (PR #832)
+- **proxy** Sửa lỗi proxy chỉ có mật khẩu bị mất mật khẩu và không kết nối được sau khi khởi động lại trong ứng dụng (PR #827)
+- **subagents** Sửa lỗi cuộc trò chuyện ban đầu bị đánh thức khi cuộc trò chuyện khác đã tiếp quản việc chờ tác nhân phụ bên ngoài (#828)
+
+### v2.20.19
+
+**Sửa lỗi**
+- **translate** Sửa lỗi toàn bộ khối suy nghĩ bị dịch lại sau khi suy nghĩ kết thúc. Các đoạn đã dịch được giữ lại và chỉ dịch phần còn thiếu (#822)
+- **remote-control** Sửa lỗi cuộc trò chuyện Remote Control dài không hiển thị ngữ cảnh, tốc độ và mức sử dụng. Cuộc trò chuyện cực dài vẫn có thể không hiển thị (PR #810)
+
+<details>
+<summary>v2.20.18 / v2.20.0</summary>
+
+### v2.20.18
+
+**Sửa lỗi**
+- **compat** Tương thích với cấu trúc dòng cài đặt mới của Antigravity 2.43.0, khắc phục lỗi cơ chế bảo vệ tương thích chặn nạp tiện ích sau khi cập nhật (#817, #819, PR #812)
+- **i18n** Hỗ trợ giao diện đa ngôn ngữ chính thức của Antigravity 2.42+ / 2.43.0 cho đồng bộ kiểu nhóm thanh bên, menu chuột phải, sao chép chỉ câu trả lời cuối, đọc trạng thái phiên trực tiếp và nhận diện nhãn thời lượng tiếng Thổ Nhĩ Kỳ (PR #821)
+
+### v2.20.17
+
+**Sửa lỗi**
+- **overview** Giữ ổn định khoảng chu kỳ tuần hiện tại khi làm mới hạn mức để trang Tổng quan không còn nhấp nháy qua lại giữa thống kê trong ngày và cả tuần
+
+### v2.20.16
+
+**Tính năng mới**
+- **plugins** Thêm Project Style (tùy chỉnh màu sắc, biểu tượng và huy hiệu chưa đọc theo dự án, PR #791) và Command Hang Guard (giới hạn thời gian chờ thông báo lệnh nền để tránh treo im lặng, PR #808) vào danh mục tiện ích cộng đồng
+
+**Sửa lỗi**
+- **settings** Đưa hai mục dùng chung Công cụ dịch và Ngôn ngữ đích lên đầu nhóm Dịch, bỏ các menu lặp lại trong ba khung con và ẩn khung tiêu đề rỗng khi không dùng mô hình AI (#807)
+- **quota** Khắc phục lỗi tính sai thời điểm bắt đầu chu kỳ hạn mức tuần khi thời gian đặt lại từ máy chủ dao động nhẹ trong cùng chu kỳ
+- **accounts** Hỗ trợ định dạng tệp token đăng nhập hợp nhất của Antigravity 2.40 cho chuyển đổi tài khoản và đọc hạn mức qua Remote-SSH (#655)
+- **sidebar** Loại bỏ trạng thái đang chạy tồn đọng của hội thoại đã kết thúc và tác tử con cũ để hiệu ứng và huy hiệu thanh bên không bị kẹt (PR #792)
+- **sidebar** Tự động áp dụng lại giới hạn số hội thoại hiển thị mỗi dự án khi thanh bên gắn chậm sau lúc khởi động (#800, PR #804)
+- **providers** Nâng giới hạn độ dài khóa API nhà cung cấp tùy chỉnh từ 512 lên 8192 ký tự và ghi cảnh báo khi bỏ qua mục lưu trữ bị lỗi (#801, PR #802)
+- **intent** Tăng ngân sách token đầu ra cho các mô hình suy luận Gemini trong dự đoán ý định để tránh trả về gợi ý rỗng (#795, PR #796)
+- **macos** Nhận diện các gói ứng dụng Antigravity đã đổi tên hoặc đóng gói lại bằng mã định danh ứng dụng thay vì chỉ theo tên tệp (PR #786)
+
+### v2.20.15
+
+**Sửa lỗi**
+- **codex** Sửa lỗi các chỉnh sửa tệp của tác nhân phụ Codex hiển thị `(+0 -0)` bằng cách lấy lại số dòng thêm/xóa và nội dung diff thật từ nhật ký phiên cục bộ, đồng thời hiển thị loại thao tác khi chưa có số dòng
+
 ### v2.20.14
 
 **Tính năng mới**
@@ -347,9 +405,6 @@ Các tiện ích dưới đây do tác giả cộng đồng duy trì và phát h
 **Sửa lỗi**
 - **pricing** Hỗ trợ định dạng bảng mới trên trang giá Google AI Studio giúp làm mới bảng giá chính thức trên bản Stable hoạt động bình thường (PR #765)
 - **webdav** Sửa lỗi lưu mật khẩu WebDAV trong WSL để gọi đúng Windows Credential Manager (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

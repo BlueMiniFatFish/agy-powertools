@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.14"><img src="https://img.shields.io/badge/Upstream-v2.20.14-64748b" height="20" alt="Upstream v2.20.14" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.21"><img src="https://img.shields.io/badge/Upstream-v2.20.21-64748b" height="20" alt="Upstream v2.20.21" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,9 +376,9 @@ The extensions below are maintained and published independently by community aut
 
 ## Changelog
 
-### v1.3.0 (Synced with upstream v2.19.5 - v2.20.14)
-- **Full Antigravity 2.39.0 - 2.42.x compatibility & upstream `v2.19.5` - `v2.20.14` integration**:
-  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.14`: Antigravity 2.39.0 Closure-IIFE scope bridging and quota sync, 2.40.0 dynamic-port HTTP loopback Hub windows and `/main.js` fetching (#591), 2.41.0 / 2.41.1 tooltip & sidebar compatibility plus poll re-injection loop guards (#648, #653, #661), and 2.42.0 Gemini model names without "4" (with built-in Gemini Helium pricing and unified legacy/current model stats), updated AI Studio pricing parser, lower sidebar beam & monitor CPU/GPU usage (#785), `/btw` side-conversation turn stats (#628), 400K context target (#780), opt-in archive confirmation & "This computer" label hiding, single-window Remote Control (`rc~`) telemetry, inline external subagent composer status, and macOS SSH env misclassification fixes.
+### v1.3.0 (Synced with upstream v2.19.5 - v2.20.21)
+- **Full Antigravity 2.39.0 - 2.43.x compatibility & upstream `v2.19.5` - `v2.20.21` integration**:
+  - Integrates all updates from [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` through `v2.20.21`: Antigravity 2.39.0 scope bridging, 2.40.0 dynamic-port HTTP loopback and unified auth token support (#591, #655), 2.41.0 / 2.41.1 tooltip & sidebar compatibility (#648, #653, #661), 2.42.0 Gemini Helium pricing & unified model stats, and 2.43.0 settings row guard fix (#817, #819), localized permission prompt auto-allow (#840), deferring auto-updates while external subagents run (#844), improved auto-switch (#833), prompt-enhance reference preservation, mixed-DPI Overview pinning (#832), and long Remote Control telemetry (#810).
 - **Codex Edition upgrades synced to Codex desktop 26.1212**:
   - Migrates Codex progress hooks, text transition suppression, lossless image/GIF passthrough, and composer annotation hooks onto the 2.39+ Closure-IIFE scope bridge; removes the 3 MiB image compression limit while preserving animated GIFs; adapts to Antigravity 2.38+ `.shimmer-text-track` layout, matches Codex desktop shimmer brightness (68% foreground base to 100% foreground peak) and trims the 48px bottom fade overlay to 24px with extra latest-turn clearance; adds support for Codex desktop's new `fonts.content` reading font, `accentSource` (`chatgpt` / `custom`), and `corner-shape: superellipse(1.5)` squircle corners on sidebar items and action pills.
 
@@ -490,7 +490,62 @@ The extensions below are maintained and published independently by community aut
 </details>
 
 <details>
-<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.14)</strong></summary>
+<summary><strong>View upstream incremental release history (v2.19.5 - v2.20.21)</strong></summary>
+
+### v2.20.21
+
+**Bug Fixes**
+- **accounts** Fix auto-switch not triggering when the quota is used up but a small remainder is still shown. Candidate accounts are now found for Orchestrator (Neon / Carbon) and custom provider models, and accounts without the current model are skipped (#833)
+- **auto-allow** Fix auto-allow for permission prompts not working when Antigravity uses its own non-English interface (#840)
+- **providers** Fix CommandCode requests being rejected because the session ID was missing (#839)
+- **updates** Postpone automatic updates while external subagents are running, so their work is no longer interrupted (PR #844)
+- **install** Fix installs and updates failing when `.gemini` is on an exFAT drive (#843)
+- **git** Fix branches that share a name with a tag being listed incorrectly in the composer and failing to switch (PR #834)
+
+### v2.20.20
+
+**Bug Fixes**
+- **prompt-enhance** Fix prompt enhancement dropping `@file` references and slash commands. Questions now stay questions instead of turning into requests to change code
+- **overview** Fix the Overview panel disappearing after the window moves between displays with different scaling (PR #832)
+- **proxy** Fix password-only proxies losing their password and failing to connect after an in-app restart (PR #827)
+- **subagents** Fix the original conversation being woken when another conversation had taken over waiting on an external subagent (#828)
+
+### v2.20.19
+
+**Bug Fixes**
+- **translate** Fix whole thinking blocks being translated again after thinking ends. Finished paragraphs are kept and only missing ones are translated (#822)
+- **remote-control** Fix long Remote Control conversations not showing context, speed, and usage. Extremely long conversations may still not show them (PR #810)
+
+### v2.20.18
+
+**Bug Fixes**
+- **compat** Support the updated Antigravity 2.43.0 settings row structure, fixing the compatibility guard error that blocked plugin startup after updating (#817, #819, PR #812)
+- **i18n** Support Antigravity 2.42+ / 2.43.0 official localized UI for sidebar group styling, conversation right-click menus, Copy final answer only, live session state detection, and Turkish duration labels (PR #821)
+
+### v2.20.17
+
+**Bug Fixes**
+- **overview** Keep the active weekly cycle window steady during quota refreshes so the Overview page no longer flickers between today's usage and the full weekly range
+
+### v2.20.16
+
+**Features**
+- **plugins** Add Project Style (per-project gradients, icons, and unread badges, PR #791) and Command Hang Guard (bounds background command notification timeouts to prevent silent stalls, PR #808) to the community companion extension directory
+
+**Bug Fixes**
+- **settings** Hoist the shared Translation Engine and Target Language controls to the top of the Translation group, removing duplicate dropdowns from the three sub-panels and hiding the empty title drawer under non-AI engines (#807)
+- **quota** Prevent slight upstream reset-time drift within the same cycle from miscalculating the weekly quota cycle start time
+- **accounts** Support Antigravity 2.40 unified login token files so multi-account switching and Remote-SSH quota lookup stay functional (#655)
+- **sidebar** Suppress stale running states from finished conversations and leftover subagents so sidebar running beams and badges do not stay stuck (PR #792)
+- **sidebar** Retry applying the per-project visible conversation limit when the sidebar mounts late after startup (#800, PR #804)
+- **providers** Raise the custom provider API key limit from 512 to 8192 characters and log a warning when skipping invalid stored entries (#801, PR #802)
+- **intent** Increase the output token budget for Gemini reasoning models in composer intent prediction so internal thinking does not leave empty suggestions (#795, PR #796)
+- **macos** Detect renamed or repackaged Antigravity app bundles by app identifier rather than filename alone (PR #786)
+
+### v2.20.15
+
+**Bug Fixes**
+- **codex** Fix Codex external subagent file edits showing `(+0 -0)` by recovering actual added/removed line counts and diffs from local session logs, and show the change kind instead of fabricating `(+0 -0)` when counts are unavailable
 
 ### v2.20.14
 

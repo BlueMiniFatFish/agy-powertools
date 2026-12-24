@@ -8,7 +8,7 @@
     <a href="https://github.com/WhiteBr1ck/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/WhiteBr1ck/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
     <a href="https://github.com/WhiteBr1ck/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/WhiteBr1ck/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="../LICENSE"><img src="https://img.shields.io/github/license/WhiteBr1ck/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -318,6 +318,64 @@ sh ./install.sh
 
 ## 変更履歴
 
+### v2.20.21
+
+**不具合修正**
+- **accounts** クォータを使い切っていてもわずかに残量が表示される場合に、アカウントが自動で切り替わらない問題を修正。Orchestrator (Neon / Carbon) やカスタムプロバイダーのモデルでも候補アカウントを選べるようになり、現在のモデルに対応しないアカウントには切り替わりません (#833)
+- **auto-allow** Antigravity 公式の日本語など英語以外の表示で、権限確認の自動許可が動作しない問題を修正 (#840)
+- **providers** CommandCode へのリクエストが、セッション ID がないために拒否される問題を修正 (#839)
+- **updates** 外部サブエージェントの実行中は自動更新を延期し、実行中の作業を中断しないように変更 (PR #844)
+- **install** `.gemini` が exFAT ドライブにある場合にインストールと更新が失敗する問題を修正 (#843)
+- **git** タグと同名のブランチが入力欄の一覧に正しく表示されず、切り替えられない問題を修正 (PR #834)
+
+### v2.20.20
+
+**不具合修正**
+- **prompt-enhance** プロンプト強化で `@ファイル` 参照とスラッシュコマンドが失われる問題を修正。質問の下書きは質問のまま保たれ、コード変更の依頼に変わりません
+- **overview** 拡大率の異なるディスプレイ間でウィンドウを移動すると、右側の概要パネルが消える問題を修正 (PR #832)
+- **proxy** パスワードのみのプロキシが、アプリ内での再起動後にパスワードを失い接続できなくなる問題を修正 (PR #827)
+- **subagents** 別の会話が外部サブエージェントの待機を引き継いだ後も、完了時に元の会話が再開される問題を修正 (#828)
+
+### v2.20.19
+
+**不具合修正**
+- **translate** 思考の終了後にブロック全体が再翻訳される問題を修正。翻訳済みの段落は保持し、不足分だけを翻訳します (#822)
+- **remote-control** 長い Remote Control 会話でコンテキスト、速度、使用量が表示されない問題を修正。極端に長い会話では引き続き表示されない場合があります (PR #810)
+
+<details>
+<summary>v2.20.18 / v2.20.0</summary>
+
+### v2.20.18
+
+**不具合修正**
+- **compat** Antigravity 2.43.0 の設定行コンポーネント変更に対応し、アップデート後に互換性保護が作動してプラグインを読み込めなくなる問題を修正 (#817, #819, PR #812)
+- **i18n** Antigravity 2.42+ / 2.43.0 の公式多言語 UI におけるサイドバーグループ表示の同期、右クリックメニュー、最終回答のみコピー、ライブ状態取得、およびトルコ語の所要時間ラベル認識を修正 (PR #821)
+
+### v2.20.17
+
+**不具合修正**
+- **overview** クォータ更新中も現在の週間集計期間を保持し、概要ページの週間使用量が当日集計と週間集計の間でちらつく不具合を修正
+
+### v2.20.16
+
+**新機能**
+- **plugins** コミュニティ連携拡張カタログに Project Style（プロジェクト別の配色、アイコン、未読バッジ設定、PR #791）および Command Hang Guard（バックグラウンドコマンドの通知タイムアウトを上限管理して無応答を防止、PR #808）を追加
+
+**不具合修正**
+- **settings** 翻訳セクション上部に「翻訳エンジン」と「翻訳先の言語」を集約し、3 つのサブパネル内の重複メニューと非 AI エンジン時の空パネルを削除 (#807)
+- **quota** 同一サイクル内で週間クォータのリセット時刻がわずかに前後した際にサイクル開始時刻を誤算する不具合を修正
+- **accounts** Antigravity 2.40 の統合ログイン認証ファイル形式に対応し、アカウント切替と Remote-SSH クォータ取得を修正 (#655)
+- **sidebar** 終了済み会話や残留サブエージェントの稼働状態を抑止し、サイドバーの稼働エフェクトやバッジが消えずに残る不具合を修正 (PR #792)
+- **sidebar** 起動時にサイドバーの描画が遅れた場合でもプロジェクトごとの表示会話数上限を再適用するよう修正 (#800, PR #804)
+- **providers** カスタムプロバイダーの API キー上限を 512 文字から 8192 文字へ引き上げ、不正な保存項目をスキップした際に警告を出力 (#801, PR #802)
+- **intent** 入力予測で Gemini 推論モデルの出力トークン上限を引き上げ、推論消費により候補が空になる不具合を修正 (#795, PR #796)
+- **macos** リネームや再パッケージされた Antigravity.app をファイル名だけでなくアプリ識別子でも検出するよう修正 (PR #786)
+
+### v2.20.15
+
+**不具合修正**
+- **codex** Codex 外部サブエージェントのファイル編集が `(+0 -0)` と表示される不具合を修正し、ローカルセッション記録から実際の増減行数と差分を復元（取得不可時は操作種別を表示）
+
 ### v2.20.14
 
 **新機能**
@@ -347,9 +405,6 @@ sh ./install.sh
 **不具合修正**
 - **pricing** Google AI Studio 価格ページの新しい表形式に対応し、安定版で公式価格の更新が失敗する不具合を修正 (PR #765)
 - **webdav** WSL 環境で WebDAV パスワード保存時に Windows 資格情報マネージャーを利用できず失敗する不具合を修正 (#767, PR #769)
-
-<details>
-<summary>v2.20.11 / v2.20.0</summary>
 
 ### v2.20.11
 

@@ -6,10 +6,10 @@
   <!-- plugin-badges:start -->
   <p>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/releases"><img src="https://img.shields.io/github/v/release/BlueMiniFatFish/agy-powertools?label=Release&color=2563eb" height="20" alt="Release" /></a>
-    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.14"><img src="https://img.shields.io/badge/Upstream-v2.20.14-64748b" height="20" alt="Upstream v2.20.14" /></a>
+    <a href="https://github.com/WhiteBr1ck/agy-powertools/releases/tag/v2.20.21"><img src="https://img.shields.io/badge/Upstream-v2.20.21-64748b" height="20" alt="Upstream v2.20.21" /></a>
     <a href="https://github.com/BlueMiniFatFish/agy-powertools/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BlueMiniFatFish/agy-powertools/ci.yml?label=CI" height="20" alt="CI" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/BlueMiniFatFish/agy-powertools?label=License&color=16a34a" height="20" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Antigravity-2.33--2.42%2B-0f172a" height="20" alt="Antigravity 2.33-2.42+" />
+    <img src="https://img.shields.io/badge/Antigravity-2.33--2.43%2B-0f172a" height="20" alt="Antigravity 2.33-2.43+" />
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22.13-339933" height="20" alt="Node.js >= 22.13" />
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20WSL2-475569" height="20" alt="Platform" />
   </p>
@@ -376,9 +376,9 @@ sh ./install.sh
 
 ## 更新日志
 
-### v1.3.0（同步集成上游 v2.19.5 - v2.20.14）
-- **全面适配 Antigravity 2.39.0 - 2.42.x 并集成上游 `v2.19.5` - `v2.20.14`**：
-  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.14` 全部更新：支持 Antigravity 2.39.0 Closure-IIFE 作用域桥接与新额度接口、2.40.0 动态端口 HTTP 回环主窗口与 `/main.js` 校验读取（#591）、2.41.0 / 2.41.1 悬浮提示与侧栏对话入口适配和兼容失败停循环保护（#648、#653、#661），以及 2.42.0 新 Gemini 模型展示名（含内置 Gemini Helium 参考价与旧新模型合并统计）、新版 AI Studio 价格表刷新、侧栏流光与监控 CPU/GPU 优化（#785）、`/btw` 边聊单轮统计（#628）、400K 上下文目标档位（#780）、可选归档二次确认与隐藏「本机」标签后缀、Remote Control（`rc~`）实时统计与流光、外部子智能体输入框状态条，以及 macOS SSH 变量误判修复。
+### v1.3.0（同步集成上游 v2.19.5 - v2.20.21）
+- **全面适配 Antigravity 2.39.0 - 2.43.x 并集成上游 `v2.19.5` - `v2.20.21`**：
+  - 完整合入 [`WhiteBr1ck/agy-powertools`](https://github.com/WhiteBr1ck/agy-powertools) `v2.19.5` 至 `v2.20.21` 全部更新：支持 Antigravity 2.39.0 作用域桥接、2.40.0 动态端口 HTTP 回环与统一登录凭据（#591、#655）、2.41.0 / 2.41.1 提示与侧栏兼容（#648、#653、#661）、2.42.0 Gemini Helium 定价与新旧模型合并，以及 2.43.0 设置项结构撞车修复（#817、#819）、多语言权限审批自动放行（#840）、外部子智能体运行期延后自动更新（#844）、自动切号修正（#833）、提示增强保留引用与斜杠指令、跨缩放屏幕概览保活（#832）及长远程控制会话遥测（#810）。
 - **Codex 定制能力同步最新 Codex 桌面端（26.1212）并接入新作用域**：
   - 将 Codex 进度钩子、文本过渡抑制、图片无压缩直传与注释胶囊全部接入 2.39+ 作用域钩子桥接；解除 3 MiB 图片压缩限制并保留 GIF 动图原画质传输；适配 Antigravity 2.38+ `.shimmer-text-track` 流光结构修复漂移，并对齐本机 Codex 桌面端工作流光亮度（68% 主色底至 100% 主色高光）与底部留白缓冲（24px 渐隐带 + 最新轮次底部留白）；同步支持新版 Codex `config.toml` 新增的独立正文字体 `fonts.content`、`accentSource`（`chatgpt` / `custom`）字段及侧栏/胶囊超椭圆圆角（`corner-shape: superellipse(1.5)`）。
 
@@ -491,7 +491,62 @@ sh ./install.sh
 </details>
 
 <details>
-<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.14）</strong></summary>
+<summary><strong>查看上游增量版本记录（v2.19.5 - v2.20.21）</strong></summary>
+
+### v2.20.21
+
+**问题修复**
+- **accounts** 修复额度实际已用完但仍显示剩余少量时不自动切号的问题；使用 Orchestrator (Neon / Carbon) 或自定义供应商模型时可以正常选择候选账号，也不再切到不支持当前模型的账号 (#833)
+- **auto-allow** 修复 Antigravity 使用官方中文等非英文界面时，自动允许权限审批不生效的问题 (#840)
+- **providers** 修复使用 CommandCode 供应商时，请求因缺少会话标识被拒绝的问题 (#839)
+- **updates** 外部子智能体运行期间推迟自动更新，不再中断正在执行的任务 (PR #844)
+- **install** 修复 `.gemini` 位于 exFAT 分区时安装和更新失败的问题 (#843)
+- **git** 修复分支与标签同名时，输入框分支列表显示错误且无法切换的问题 (PR #834)
+
+### v2.20.20
+
+**问题修复**
+- **prompt-enhance** 修复提示词增强后 `@文件` 引用和斜杠指令标签丢失的问题；提问类草稿增强后仍是提问，不会变成修改代码的要求
+- **overview** 修复窗口在不同缩放比例的显示器之间移动后，右侧概览面板消失的问题 (PR #832)
+- **proxy** 修复只填密码的代理在应用内重启后丢失密码、无法连接的问题 (PR #827)
+- **subagents** 修复另一个会话接手等待外部子智能体后，任务完成时仍唤醒原会话的问题 (#828)
+
+### v2.20.19
+
+**问题修复**
+- **translate** 修复思考结束后整段重新翻译的问题，已译好的段落会保留，只补翻缺少的部分 (#822)
+- **remote-control** 修复较长的远程控制会话不显示上下文、速度与用量的问题；特别长的会话仍可能不显示 (PR #810)
+
+### v2.20.18
+
+**问题修复**
+- **compat** 适配 Antigravity 2.43.0 的设置项结构变更，修复升级后触发兼容保护导致插件无法加载的问题 (#817, #819, PR #812)
+- **i18n** 适配 Antigravity 2.42+ / 2.43.0 官方多语言界面下的侧栏分组样式同步、右键菜单、仅复制最终回答、会话状态读取及土耳其语耗时标签识别 (PR #821)
+
+### v2.20.17
+
+**问题修复**
+- **overview** 修复刷新账号额度时概览页「本轮周限额内用量」短暂闪动、在当天统计与整周统计之间来回切换的问题
+
+### v2.20.16
+
+**新功能**
+- **plugins** 社区伴生扩展目录新增 Project Style（按项目自定义渐变色、图标与未读徽标，PR #791）与 Command Hang Guard（收紧后台命令通知超时防止长时间静默卡死，PR #808）
+
+**问题修复**
+- **settings** 将翻译分组的「翻译引擎」与「目标语言」统一提到顶部，移除三个子面板中的重复选择器，并在非 AI 引擎下隐藏空的新会话标题子面板 (#807)
+- **quota** 修复上游周限额重置时间轻微波动时误算本轮周限额起始时间的问题
+- **accounts** 适配 Antigravity 2.40 统一登录凭据文件格式，修复新客户端下的多账号切换与 Remote-SSH 额度读取 (#655)
+- **sidebar** 抑制已结束主会话与滞留子智能体的残留运行状态，修复侧栏流光与运行中徽标卡死的问题 (PR #792)
+- **sidebar** 启动后若侧栏稍晚挂载则自动重试应用「每个项目最多显示会话数」，修复重启后数量限制不生效的问题 (#800, PR #804)
+- **providers** 将自定义供应商 API Key 长度上限从 512 提升至 8192 字符，跳过损坏条目时输出告警提示 (#801, PR #802)
+- **intent** 提高 Gemini 推理模型在输入框意图预测中的输出上限，修复思考消耗完额度导致返回空建议的问题 (#795, PR #796)
+- **macos** 通过应用标识符识别改名或重打包的 Antigravity.app，不再仅按文件名匹配 (PR #786)
+
+### v2.20.15
+
+**问题修复**
+- **codex** 修复 Codex 外部子智能体修改文件时面板显示 `(+0 -0)` 的问题，改为从本地会话记录还原真实增删行数与改动差异；无法获取行数时显示操作类型，不再误报 `(+0 -0)`
 
 ### v2.20.14
 
