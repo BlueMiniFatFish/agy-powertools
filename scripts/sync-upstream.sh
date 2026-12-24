@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Fetch upstream/main and merge updates into the target branch (defaults to current branch or main).
+# Fetch upstream/main and merge the latest stable upstream release while keeping Codex metadata and layer intact.
+TAG=""
+CHECK_ONLY=0
 MODE="merge"
 BRANCH=""
 
 for arg in "$@"; do
   case "$arg" in
+    --check) CHECK_ONLY=1 ;;
     --rebase) MODE="rebase" ;;
+    --tag=*) TAG="${arg#--tag=}" ;;
+    v[0-9]*) TAG="$arg" ;;
     *) BRANCH="$arg" ;;
   esac
 done
@@ -20,7 +25,7 @@ if [[ -z "$BRANCH" ]]; then
   [[ "$BRANCH" == "HEAD" ]] && BRANCH="main"
 fi
 
-if [[ -n "$(git status --porcelain)" ]]; then
+if [[ "$CHECK_ONLY" -eq 0 && -n "$(git status --porcelain)" ]]; then
   echo "工作区存在未提交改动，请先 commit 或 stash 后再同步上游。" >&2
   exit 1
 fi
@@ -30,14 +35,29 @@ if ! git remote get-url upstream >/dev/null 2>&1; then
 fi
 
 echo "==> 获取 upstream 最新提交与标签..."
-git fetch upstream --tags
+git fetch --no-tags upstream main
+git fetch --no-tags --force upstream 'refs/tags/v*:refs/upstream-tags/v*'
 
-echo "==> 切至 ${BRANCH} 并通过 ${MODE} 合入 upstream/main..."
+if [[ "$CHECK_ONLY" -eq 1 ]]; then
+  if [[ -n "$TAG" ]]; then
+    node scripts/merge-upstream.mjs --check --tag "$TAG"
+  else
+    node scripts/merge-upstream.mjs --check
+  fi
+  exit 0
+fi
+
 git checkout "$BRANCH"
 if [[ "$MODE" == "rebase" ]]; then
   git rebase upstream/main
-else
-  git merge --no-edit upstream/main
+  echo "==> rebase 完成，建议运行 npm test 验证测试套件。"
+  exit 0
 fi
 
-echo "==> 同步完成，建议运行 npm test 验证测试套件。"
+if [[ -n "$TAG" ]]; then
+  node scripts/merge-upstream.mjs --apply --tag "$TAG"
+else
+  node scripts/merge-upstream.mjs --apply
+fi
+
+echo "==> 合并与静态校验已完成，运行 npm test 与 node scripts/build-release.mjs 验证后即可提交。"

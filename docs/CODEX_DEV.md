@@ -11,8 +11,11 @@
 - `main` / `feat/codex-style`：默认主分支与开发分支均同步包含 Codex 定制版改动，`project.json` 已切换至 `origin` 发布源
 
 ```bash
-# 1. 拉取上游最新代码并直接合入当前工作分支（默认当前分支，支持 --rebase）
+# 1. 拉取上游最新稳定版标签并自动合并（保留全部 Codex 元数据与顶层改动）
 bash scripts/sync-upstream.sh
+
+# 仅检查上游是否有新稳定版（不改动工作区）
+bash scripts/sync-upstream.sh --check
 
 # 2. 校验语法、运行全量单元测试与发布包构建
 npm test
@@ -22,7 +25,7 @@ node scripts/build-release.mjs
 npm run install:local
 ```
 
-> 说明：二开版采用独立版本号（如 `v1.0.0`）并更新 `project.json` 后，「关于」页应用内检查更新会对接自有 `origin` 仓库 Releases；同步上游仍统一通过 `sync-upstream.sh` 完成。
+> 说明：二开版采用独立 `1.x` 版本线（当前 `v1.3.0`）并更新 `project.json` 对接 `origin` Releases；`.github/workflows/sync-upstream.yml` 每 6 小时自动检测上游 `WhiteBr1ck/agy-powertools` 新稳定版，调用 `scripts/merge-upstream.mjs` 合并并自动递增修订号、跑通 `npm test` 后打包发版。遇真实代码冲突或测试失败时会自动中止，不覆盖 `main` 也不发坏包。客户端开启「自动安装更新」后即可无感热升级。
 
 ---
 

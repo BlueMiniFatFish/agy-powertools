@@ -1,0 +1,138 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional upstream stable tag (e.g. v2.20.22); empty means latest stable'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync upstream & release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main (full history)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Fetch upstream tags and main
+        run: |
+          git remote add upstream https://github.com/WhiteBr1ck/agy-powertools.git 2>/dev/null || git remote set-url upstream https://github.com/WhiteBr1ck/agy-powertools.git
+          git fetch --no-tags upstream main
+          git fetch --no-tags --force upstream 'refs/tags/v*:refs/upstream-tags/v*'
+
+      - name: Check for new upstream stable release
+        id: check
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [[ -n "${INPUT_TAG}" ]]; then
+            node scripts/merge-upstream.mjs --check --tag "${INPUT_TAG}"
+          else
+            node scripts/merge-upstream.mjs --check
+          fi
+
+      - name: Apply upstream merge preserving Codex layer
+        id: merge
+        if: steps.check.outputs.has_update == 'true'
+        env:
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/merge-upstream.mjs --apply --tag "${LATEST_TAG}"
+
+      - name: Install dependencies
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          DEPS_CHANGED: ${{ steps.merge.outputs.deps_changed }}
+        run: |
+          if [[ "${DEPS_CHANGED}" == "true" ]]; then
+            npm install --no-audit --no-fund
+            git add package-lock.json
+          else
+            npm ci
+          fi
+
+      - name: Run unit tests
+        if: steps.merge.outputs.merged == 'true'
+        id: tests
+        run: |
+          npm test
+
+      - name: Record test failure summary
+        if: failure() && steps.merge.outputs.merged == 'true' && steps.tests.outcome == 'failure'
+        env:
+          LATEST_TAG: ${{ steps.merge.outputs.latest_tag }}
+          NEXT_VERSION: ${{ steps.merge.outputs.next_version }}
+        run: |
+          {
+            echo "### 上游自动同步未通过单元测试"
+            echo "- 目标上游版本：${LATEST_TAG}"
+            echo "- 计划发布版本：v${NEXT_VERSION}"
+            echo "- 安全策略：未推送 \`main\`，也未发布新版本，你本机的 Codex 增强版继续正常使用。"
+            echo "- 建议处理：查看上方 \`Run unit tests\` 日志（常见原因：上游新测试写死 2.x 主版本断言）。"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Build release package
+        if: steps.merge.outputs.merged == 'true'
+        run: node scripts/build-release.mjs
+
+      - name: Commit, tag, push and publish GitHub Release
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LATEST_TAG: ${{ steps.merge.outputs.latest_tag }}
+          NEXT_VERSION: ${{ steps.merge.outputs.next_version }}
+        run: |
+          TAG="v${NEXT_VERSION}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists, aborting push."
+            exit 1
+          fi
+          git commit -m "feat: auto-sync upstream ${LATEST_TAG} into ${TAG}"
+          git tag -a "${TAG}" -m "Agy Powertools (Codex) ${TAG} (upstream ${LATEST_TAG})"
+          # Rebase is avoided for merge commits; push main and our release tag only.
+          git push origin HEAD:main "refs/tags/${TAG}"
+          NOTES_FILE="$(mktemp)"
+          cat > "${NOTES_FILE}" <<EOF
+          ## 中文更新说明
+
+          自动合并上游 [WhiteBr1ck/agy-powertools ${LATEST_TAG}](https://github.com/WhiteBr1ck/agy-powertools/releases/tag/${LATEST_TAG})，完整保留 Codex 增强扩展、高清原图与 GIF 直传、暂存修复以及全部顶层样式覆盖。
+
+          - 全量单元测试与发布包构建已在 GitHub Actions 自动通过。
+          - 插件开启自动安装更新后将自动热升级至 ${TAG}。
+
+          ## English Release Notes
+
+          Automatically integrated upstream [WhiteBr1ck/agy-powertools ${LATEST_TAG}](https://github.com/WhiteBr1ck/agy-powertools/releases/tag/${LATEST_TAG}) while preserving all Codex Edition customizations on top.
+
+          - Unit tests and release bundle build passed in GitHub Actions.
+          - Clients with automatic update installation enabled will hot-update to ${TAG}.
+          EOF
+          gh release create "${TAG}" \
+            "dist/agy-powertools-${TAG}.bundle.gz" \
+            "dist/agy-powertools-${TAG}.bundle.gz.sha256" \
+            "dist/agy-powertools-${TAG}.zip" \
+            --title "Agy Powertools (Codex) ${TAG}" \
+            --notes-file "${NOTES_FILE}"
+          rm -f "${NOTES_FILE}"
